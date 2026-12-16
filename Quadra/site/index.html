@@ -125,7 +125,9 @@
 @keyframes q-nudge { 25% { transform: translateX(4px); } 75% { transform: translateX(-4px); } }
 
 /* ---- #features: four panels, each a piece of Quadra's own UI ---- */
-#features .panel { --p-h: 300px; background: var(--q-lit); }
+#features .panel { --p-h: 400px; background: var(--q-lit); }
+/* the second row keeps its own height instead of stretching to match the first */
+#features > .wrap > .grid { flex: none; align-self: start; }
 #features .stage { position: absolute; inset: 0; }
 .mini { position: absolute; left: 32px; right: 32px; top: 32px; display: grid; gap: 10px; font: 400 15px/1.35 var(--font-text); color: #fff; }
 .mini .qc__expr > .qc__ph { color: #fff; font-size: 17px; }
@@ -143,10 +145,25 @@
 .mini--graph .fn { fill: none; stroke: #fff; stroke-width: 2.5; }
 .mini--graph .pt { fill: #fff; }
 .mini--graph text { fill: var(--q-dim); font: 400 15px var(--font-text); }
-.mini--keys .qc__keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.mini--keys .qc__keys > * { --k: 48px; }
+.mini--keys .qc__keys { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.mini--keys .qc__keys > * { --k: 52px; font-size: 18px; background: #1b1b1b; }
+.mini--keys .qc__keys svg { vertical-align: middle; }
+.mini--keys .qc__keys > .hi { display: flex; align-items: center; justify-content: center; color: #fff; background: #303030; }
+.mini--keys .qc__keys sup, .mini--keys .qc__keys sub { line-height: 0; }
+.mini--keys .mini__ans { font-size: 28px; }
+/* the solver: the worked answer, then more solved lines below it */
+.mini--solve { gap: 12px; }
+.solve__ans { display: grid; justify-items: end; gap: 4px; }
+.mini--solve .mini__ans { font-size: 26px; }
+.solve__list { margin-top: 8px; }
+.solve__list > div { padding: 11px 16px; }
+.solve__list span { color: var(--q-dim); }
+/* the graph: the whole curve fits the panel */
+.mini--graph { display: flex; flex-direction: column; bottom: 24px; border-bottom: 1px solid var(--q-line); border-radius: 14px; padding-bottom: 14px; }
+.mini--graph svg { flex: 1 1 0; min-height: 0; height: 100%; }
+.mini--graph .guide { stroke: #6a6a6a; stroke-width: 1.2; stroke-dasharray: 2 4; }
 @media (max-width: 639px) {
-  #features .panel { --p-h: 200px; }
+  #features .panel { --p-h: 430px; }
   .mini { left: 16px; right: 16px; top: 16px; }
   .mini--graph { top: 16px; }
 }
@@ -365,26 +382,33 @@
           <article class="card card--row span-6">
             <h3>Solve for x, instantly</h3>
             <p>Type any equation or inequality and get every real solution, with exact forms like √2 whenever you want them.</p>
-            <div class="panel panel--flush" role="img" aria-label="x squared minus 2 equals 0, solved: x equals minus 1.41421356237 and x equals 1.41421356237">
-              <div class="stage"><div class="mini" aria-hidden="true">
+            <div class="panel panel--flush" role="img" aria-label="Solved in Quadra: x squared minus 2 equals 0 gives x equals minus root 2 and root 2. Below, more solved examples: 2x plus 1 equals 7 gives x equals 3; x squared greater than 1 gives x less than minus 1 or x greater than 1; x cubed equals 8 gives x equals 2; sine x equals one half gives x equals pi over 6 and 5 pi over 6">
+              <div class="stage"><div class="mini mini--solve" aria-hidden="true">
                 <div class="qc__expr"><span class="qc__ph">x^2 − 2 = 0</span></div>
-                <span class="mini__ans">x = −1.41421356237,<br>x = 1.41421356237</span>
-                <span class="mini__note">Solutions</span>
+                <div class="solve__ans"><span class="mini__ans">x = −√2, x = √2</span><span class="mini__note">≈ ±1.41421356237 · Exact answers on</span></div>
+                <div class="mini--rows solve__list">
+                  <div><span>2x + 1 = 7</span><b>x = 3</b></div>
+                  <div><span>x^2 &gt; 1</span><b>x &lt; −1 or x &gt; 1</b></div>
+                  <div><span>x^3 = 8</span><b>x = 2</b></div>
+                  <div><span>sin(x) = 1/2</span><b>x = π/6, 5π/6</b></div>
+                </div>
               </div></div>
             </div>
           </article>
           <article class="card card--row span-6">
             <h3>Graphs that find the key points</h3>
             <p>Roots, peaks, dips and asymptotes get marked live. Overlay another tab to see exactly where two curves cross.</p>
-            <div class="panel panel--flush" role="img" aria-label="Graph of x cubed minus 3x with its maximum at minus 1, 2, its minimum at 1, minus 2 and three x-intercepts">
+            <div class="panel panel--flush" role="img" aria-label="Graph of x cubed minus 3x with its maximum at minus 1, 2, its minimum at 1, minus 2 and x-intercepts at minus root 3, 0 and root 3">
               <div class="stage"><div class="mini mini--graph" aria-hidden="true">
-                <span class="mini__title">x^3 − 3x<span>Max (−1, 2) · Min (1, −2)</span></span>
-                <svg viewBox="0 0 560 300">
+                <span class="mini__title">x^3 − 3x<span>Max (−1, 2) · Min (1, −2) · Roots −√3, 0, √3</span></span>
+                <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid meet">
                   <line class="ax" x1="0" y1="150" x2="560" y2="150"/><line class="ax" x1="280" y1="0" x2="280" y2="300"/>
-                  <path class="fn" d="M28.0 329.9L35.0 298.1L42.0 268.5L49.0 241.1L56.0 215.9L63.0 192.7L70.0 171.6L77.0 152.4L84.0 135.1L91.0 119.6L98.0 105.8L105.0 93.8L112.0 83.3L119.0 74.4L126.0 67.0L133.0 61.0L140.0 56.4L147.0 53.1L154.0 51.0L161.0 50.1L168.0 50.2L175.0 51.5L182.0 53.6L189.0 56.7L196.0 60.7L203.0 65.4L210.0 70.8L217.0 76.9L224.0 83.5L231.0 90.7L238.0 98.3L245.0 106.4L252.0 114.7L259.0 123.3L266.0 132.1L273.0 141.0L280.0 150.0L287.0 159.0L294.0 167.9L301.0 176.7L308.0 185.3L315.0 193.6L322.0 201.7L329.0 209.3L336.0 216.5L343.0 223.1L350.0 229.2L357.0 234.6L364.0 239.3L371.0 243.3L378.0 246.4L385.0 248.6L392.0 249.8L399.0 249.9L406.0 249.0L413.0 246.9L420.0 243.6L427.0 239.0L434.0 233.0L441.0 225.6L448.0 216.7L455.0 206.2L462.0 194.2L469.0 180.4L476.0 164.9L483.0 147.6L490.0 128.4L497.0 107.3L504.0 84.1L511.0 58.9L518.0 31.5L525.0 1.9L532.0 -29.9"/>
-                  <circle class="pt" cx="77.9" cy="150" r="5"/><circle class="pt" cx="280" cy="150" r="5"/><circle class="pt" cx="482.1" cy="150" r="5"/>
-                  <circle class="pt" cx="163.3" cy="50" r="5"/><circle class="pt" cx="396.7" cy="250" r="5"/>
-                  <text x="176" y="40">(−1, 2)</text><text x="410" y="278">(1, −2)</text>
+                  <line class="guide" x1="160" y1="40" x2="160" y2="150"/><line class="guide" x1="400" y1="260" x2="400" y2="150"/>
+                  <path class="fn" d="M34.0 285.6L37.0 272.6L40.0 260.0L43.0 247.8L46.0 236.1L49.0 224.7L52.0 213.7L55.0 203.2L58.0 193.0L61.0 183.2L64.0 173.8L67.0 164.7L70.0 156.0L73.0 147.7L76.0 139.7L79.0 132.1L82.0 124.8L85.0 117.9L88.0 111.3L91.0 105.0L94.0 99.1L97.0 93.4L100.0 88.1L103.0 83.1L106.0 78.4L109.0 74.0L112.0 69.9L115.0 66.1L118.0 62.6L121.0 59.3L124.0 56.3L127.0 53.6L130.0 51.2L133.0 49.0L136.0 47.0L139.0 45.3L142.0 43.9L145.0 42.7L148.0 41.7L151.0 41.0L154.0 40.4L157.0 40.1L160.0 40.0L163.0 40.1L166.0 40.4L169.0 40.9L172.0 41.6L175.0 42.5L178.0 43.5L181.0 44.8L184.0 46.2L187.0 47.7L190.0 49.5L193.0 51.3L196.0 53.4L199.0 55.5L202.0 57.9L205.0 60.3L208.0 62.9L211.0 65.6L214.0 68.4L217.0 71.3L220.0 74.4L223.0 77.5L226.0 80.8L229.0 84.1L232.0 87.5L235.0 91.0L238.0 94.6L241.0 98.3L244.0 102.0L247.0 105.8L250.0 109.6L253.0 113.5L256.0 117.4L259.0 121.4L262.0 125.4L265.0 129.5L268.0 133.6L271.0 137.6L274.0 141.8L277.0 145.9L280.0 150.0L283.0 154.1L286.0 158.2L289.0 162.4L292.0 166.4L295.0 170.5L298.0 174.6L301.0 178.6L304.0 182.6L307.0 186.5L310.0 190.4L313.0 194.2L316.0 198.0L319.0 201.7L322.0 205.4L325.0 209.0L328.0 212.5L331.0 215.9L334.0 219.2L337.0 222.5L340.0 225.6L343.0 228.7L346.0 231.6L349.0 234.4L352.0 237.1L355.0 239.7L358.0 242.1L361.0 244.5L364.0 246.6L367.0 248.7L370.0 250.5L373.0 252.3L376.0 253.8L379.0 255.2L382.0 256.5L385.0 257.5L388.0 258.4L391.0 259.1L394.0 259.6L397.0 259.9L400.0 260.0L403.0 259.9L406.0 259.6L409.0 259.0L412.0 258.3L415.0 257.3L418.0 256.1L421.0 254.7L424.0 253.0L427.0 251.0L430.0 248.8L433.0 246.4L436.0 243.7L439.0 240.7L442.0 237.4L445.0 233.9L448.0 230.1L451.0 226.0L454.0 221.6L457.0 216.9L460.0 211.9L463.0 206.6L466.0 200.9L469.0 195.0L472.0 188.7L475.0 182.1L478.0 175.2L481.0 167.9L484.0 160.3L487.0 152.3L490.0 144.0L493.0 135.3L496.0 126.2L499.0 116.8L502.0 107.0L505.0 96.8L508.0 86.3L511.0 75.3L514.0 63.9L517.0 52.2L520.0 40.0L523.0 27.4L526.0 14.4"/>
+                  <circle class="pt" cx="72.2" cy="150" r="5"/><circle class="pt" cx="280" cy="150" r="5"/><circle class="pt" cx="487.8" cy="150" r="5"/>
+                  <circle class="pt" cx="160" cy="40" r="5"/><circle class="pt" cx="400" cy="260" r="5"/>
+                  <text x="172" y="34">(−1, 2)</text><text x="412" y="282">(1, −2)</text>
+                  <text x="42.2" y="172">−√3</text><text x="495.8" y="172">√3</text>
                 </svg>
               </div></div>
             </div>
@@ -395,24 +419,27 @@
         <article class="card card--row span-6">
           <h3>Units and currency, built in</h3>
           <p>Just type “5 km to mi”. Currency uses the European Central Bank's daily rates and still works offline.</p>
-          <div class="panel panel--flush" role="img" aria-label="Conversions: 5 km to mi is 3.10685596119 mi, 1.5 kg to lb is 3.30693393277 lb, 72 °F to °C is 22.2222222222 °C, 2 gal to L is 7.570823568 L, 3.5 h to min is 210 min">
+          <div class="panel panel--flush" role="img" aria-label="Conversions: 5 km to mi is 3.10685596119 mi, 1.5 kg to lb is 3.30693393277 lb, 72 °F to °C is 22.2222222222 °C, 2 gal to L is 7.570823568 L, 3.5 h to min is 210 min, 60 mph to km/h is 96.56064 km/h, 6 ft to m is 1.8288 m, 1.5 GB to MB is 1500 MB">
             <div class="stage"><div class="mini mini--rows" aria-hidden="true">
               <div><span>5 km to mi</span><b>3.10685596119 mi</b></div>
               <div><span>1.5 kg to lb</span><b>3.30693393277 lb</b></div>
               <div><span>72 °F to °C</span><b>22.2222222222 °C</b></div>
               <div><span>2 gal to L</span><b>7.570823568 L</b></div>
               <div><span>3.5 h to min</span><b>210 min</b></div>
+              <div><span>60 mph to km/h</span><b>96.56064 km/h</b></div>
+              <div><span>6 ft to m</span><b>1.8288 m</b></div>
+              <div><span>1.5 GB to MB</span><b>1500 MB</b></div>
             </div></div>
           </div>
         </article>
         <article class="card card--row span-6">
           <h3>Calculus without the busywork</h3>
           <p>Dedicated keys for d/dx, f′(a), integrals, limits and Σ sums, plus shaded areas and tangent lines on the graph.</p>
-          <div class="panel panel--flush" role="img" aria-label="Calculus mode's keys d/dx, f′(a), integral, lim, sum and infinity, under the integral of x squared from 0 to 3, which equals 9">
+          <div class="panel panel--flush" role="img" aria-label="Calculus mode: the integral of x squared from 0 to 3 equals 9, above the twelve calculus keys: d/dx, f prime of a, integral, limit, sum, infinity, ln, e, e to the power, x to the power, square root and graph">
             <div class="stage"><div class="mini mini--keys" aria-hidden="true">
               <div class="qc__expr"><span class="qc__ph">∫(x^2, 0, 3)</span></div>
               <span class="mini__ans">= 9</span>
-              <div class="qc__keys"><span>d⁄dx</span><span>f′(a)</span><span>∫<sub>a</sub><sup>b</sup></span><span>lim</span><span>Σ</span><span>∞</span></div>
+              <div class="qc__keys"><span>d⁄dx</span><span>f′(a)</span><span>∫<sub>a</sub><sup>b</sup></span><span>lim</span><span>Σ</span><span>∞</span><span>ln</span><span>e</span><span>e<sup>□</sup></span><span>x<sup>□</sup></span><span>√□</span><span class="hi"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v14h14"/><path d="M5.5 13.5c2.5-7 4.5-7 6-2s3 3 5-5"/></svg></span></div>
             </div></div>
           </div>
         </article>
