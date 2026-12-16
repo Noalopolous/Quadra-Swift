@@ -9,12 +9,17 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Quadra: a graphing calculator for the Mac">
 <meta property="og:description" content="Algebra, trigonometry and calculus with a live graph. Free for Mac.">
-<!-- og:image: the hero's tile as share.jpg once the skill's shoot.mjs can run (it needs Chrome). -->
+<meta property="og:url" content="https://noalopolous.github.io/Quadra-Swift/">
+<meta property="og:image" content="https://noalopolous.github.io/Quadra-Swift/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Quadra, a free graphing calculator for the Mac">
+<meta name="twitter:image" content="https://noalopolous.github.io/Quadra-Swift/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta name="theme-color" content="#121212">
-<!-- <link rel="canonical" href="https://[Quadra's domain]/"> once there is a domain -->
+<link rel="canonical" href="https://noalopolous.github.io/Quadra-Swift/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preload" href="fonts/plex-sans-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -262,8 +267,8 @@
       <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
     </nav>
     <div class="nav__actions">
-      <!-- Placeholder: point the three Download links at the signed, notarized .dmg when it exists. -->
-      <a class="btn btn--primary" href="Quadra.dmg">Download for Mac</a>
+      <!-- The three Download links point at the newest GitHub Release, built by .github/workflows/release.yml. -->
+      <a class="btn btn--primary" href="https://github.com/Noalopolous/Quadra-Swift/releases/latest/download/Quadra.dmg">Download for Mac</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -278,7 +283,7 @@
         <h1 id="hero-h">A graphing calculator for the Mac</h1>
         <p class="hero__lead">Type an expression and Quadra answers as you go: algebra, trigonometry and calculus, with the graph beside the keypad. Free, version 1.0.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="Quadra.dmg">Download for Mac<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--primary" href="https://github.com/Noalopolous/Quadra-Swift/releases/latest/download/Quadra.dmg">Download for Mac<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#try">Try the calculator</a>
         </div>
         <p class="hero__proof">Idles at 0% CPU. No account, no tracking.</p>
@@ -498,6 +503,8 @@
         </div>
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>What does Quadra cost?</h3><p>Nothing. Quadra is free, with no account and no in-app purchases.</p></div>
+          <div class="faq__item" id="install"><h3>How do I open Quadra the first time?</h3><p>Quadra isn't from the App Store, so your Mac asks once before opening it. Open Quadra.dmg and drag Quadra into Applications, then open it. When your Mac says it can't check the app, click Done. Open System Settings, choose Privacy &amp; Security, scroll down and click Open Anyway next to Quadra, then enter your Mac password. After that, Quadra opens like any other app.</p></div>
+          <div class="faq__item"><h3>Which Macs does it run on?</h3><p>Any Mac with macOS 14 Sonoma or later, Apple silicon or Intel.</p></div>
           <div class="faq__item" id="privacy"><h3>Does Quadra collect my data?</h3><p>No. There are no analytics or tracking. Calculations, notes, history and text you send through Services stay on your Mac.</p></div>
           <div class="faq__item"><h3>Does it need the internet?</h3><p>Only for currency. Quadra fetches the European Central Bank's daily rates through frankfurter.dev and keeps them between launches.</p></div>
           <div class="faq__item"><h3>Can I copy answers as LaTeX?</h3><p>Yes. Copy the answer, the expression with its answer, LaTeX, or the graph as an image.</p></div>
@@ -512,8 +519,8 @@
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
-        <div><h2 id="close-h">Download Quadra for Mac</h2><p class="t-lead">Free. Version 1.0.</p></div>
-        <a class="btn btn--primary" href="Quadra.dmg">Download for Mac<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <div><h2 id="close-h">Download Quadra for Mac</h2><p class="t-lead">Free. Version 1.0. <a href="#install">How to open it the first time</a></p></div>
+        <a class="btn btn--primary" href="https://github.com/Noalopolous/Quadra-Swift/releases/latest/download/Quadra.dmg">Download for Mac<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
       <p class="close__word" aria-hidden="true">Quadra</p>
     </div>
