@@ -1,12 +1,20 @@
 #!/bin/zsh
 # Builds a release binary and wraps it in Quadra.app (in ./build).
+# Optional settings:
+#   VERSION=1.1     the version number shown in About (default 1.0)
+#   UNIVERSAL=1     build for both Apple silicon and Intel Macs (needs full Xcode)
 set -e
 cd "$(dirname "$0")/.."
-swift build -c release --product Quadra
+VERSION=${VERSION:-1.0}
+BUILD_NUMBER=${BUILD_NUMBER:-1}
+ARCH_FLAGS=()
+[ "$UNIVERSAL" = "1" ] && ARCH_FLAGS=(--arch arm64 --arch x86_64)
+swift build -c release --product Quadra "${ARCH_FLAGS[@]}"
+BIN_DIR=$(swift build -c release --product Quadra "${ARCH_FLAGS[@]}" --show-bin-path)
 APP=build/Quadra.app
 rm -rf $APP
 mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
-cp .build/release/Quadra $APP/Contents/MacOS/Quadra
+cp "$BIN_DIR/Quadra" $APP/Contents/MacOS/Quadra
 [ -f Resources/AppIcon.icns ] && [ -f Resources/Logo.png ] || { swift Scripts/make-icon.swift "$PWD" && iconutil -c icns .build/AppIcon.iconset -o Resources/AppIcon.icns; }
 cp Resources/AppIcon.icns $APP/Contents/Resources/AppIcon.icns
 cp Resources/Logo.png $APP/Contents/Resources/Logo.png
@@ -21,8 +29,8 @@ cat > $APP/Contents/Info.plist <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>Quadra</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>NSHighResolutionCapable</key><true/>

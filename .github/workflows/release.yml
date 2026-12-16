@@ -1,0 +1,66 @@
+# Builds Quadra.dmg on a Mac in the cloud.
+# - On a pull request: builds it to check nothing is broken, and keeps the file for 7 days.
+# - From the Actions tab ("Release Quadra" > "Run workflow"): builds it and publishes
+#   it as a GitHub Release, which is where the download page's button points.
+name: Release Quadra
+
+on:
+  pull_request:
+    paths:
+      - "Quadra/Sources/**"
+      - "Quadra/Resources/**"
+      - "Quadra/Scripts/**"
+      - "Quadra/Package.swift"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, for example 1.0 or 1.1"
+        required: true
+        default: "1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Quadra uses macOS 26 features, so it needs the macOS 26 SDK.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Quadra.app (Apple silicon and Intel)
+        working-directory: Quadra
+        env:
+          VERSION: ${{ inputs.version || '0.0-test' }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          UNIVERSAL: "1"
+        run: Scripts/build-app.sh
+
+      - name: Pack Quadra.dmg
+        working-directory: Quadra
+        run: Scripts/make-dmg.sh
+
+      - name: Keep the file on this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quadra-dmg
+          path: Quadra/build/Quadra.dmg
+          retention-days: 7
+
+      - name: Publish the release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "v$VERSION" Quadra/build/Quadra.dmg \
+            --target "$GITHUB_SHA" \
+            --title "Quadra $VERSION" \
+            --notes "Free graphing calculator for the Mac (macOS 14 or later, Apple silicon and Intel).
+
+          **First time you open it:** Quadra isn't from the App Store, so your Mac asks before opening it.
+          1. Open Quadra.dmg and drag Quadra into Applications.
+          2. Open Quadra. When your Mac says it can't check it, click Done.
+          3. Open System Settings, then Privacy & Security, scroll down and click Open Anyway next to Quadra.
+          4. Click Open Anyway again and enter your Mac password. After that, Quadra opens normally."
