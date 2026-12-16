@@ -275,11 +275,13 @@ public enum Units {
                 return .error("Can't convert \(source.category.lowercased()) (\(source.symbol)) to \(target.category.lowercased()) (\(target.symbol)).")
             }
             let amount = Calculator.evaluate(amountText.isEmpty ? "1" : amountText, session: &session)
+            if amount.uncertainty != nil { return .error("± doesn't work with unit conversions yet.") }
             guard amount.kind == .value, let v = amount.value?.realValue else {
                 return amount.isError ? amount : .error("The amount to convert needs to be a real number.")
             }
             guard let out = convert(v, from: source, to: target) else { return nil }
             session.variables["ans"] = Complex(out)
+            session.ranged["ans"] = nil
             return CalcResult(kind: .value, text: "\(NumberFormatting.format(out)) \(target.symbol)",
                               detail: "\(NumberFormatting.format(v)) \(source.symbol) = \(NumberFormatting.format(out)) \(target.symbol)",
                               value: Complex(out), unit: target.symbol)
@@ -336,6 +338,7 @@ public enum Latex {
         case .call(let name, let args):
             let f = args.map(format)
             switch name {
+            case "±": return ("\(wrap(args[0], 2)) \\pm \(wrap(args[1], 2))", 1)
             case "sqrt": return ("\\sqrt{\(f[0])}", 6)
             case "cbrt": return ("\\sqrt[3]{\(f[0])}", 6)
             case "root": return ("\\sqrt[\(f[0])]{\(f[1])}", 6)
@@ -377,6 +380,7 @@ public enum Notes {
                 let t = running.reduce(0, +)
                 running = [t]
                 session.variables["ans"] = Complex(t)
+                session.ranged["ans"] = nil
                 return CalcResult(kind: .value, text: NumberFormatting.format(t), value: Complex(t))
             }
             guard !line.isEmpty else { return nil }

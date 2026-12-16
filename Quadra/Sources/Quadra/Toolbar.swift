@@ -54,7 +54,7 @@ struct HistoryToolbarButton: View {
     @ObservedObject var tab: CalcTab
 
     var body: some View {
-        Toggle(isOn: Binding(get: { tab.showHistory }, set: { v in withAnimation(.easeOut(duration: 0.15)) { tab.showHistory = v } })) {
+        Toggle(isOn: Binding(get: { tab.showHistory }, set: { v in withAnimation(Motion.move) { tab.showHistory = v } })) {
             Label("History", systemImage: "clock.arrow.circlepath")
         }
         .toggleStyle(.button)
@@ -433,7 +433,6 @@ struct AppearanceSwitch: View {
     /// Where the knob is drawn while it slides ahead of the theme; nil follows the theme.
     @State private var knobDark: Bool?
     private static let width: CGFloat = 50, height: CGFloat = 26, knob: CGFloat = 20
-    private static let slide = Animation.spring(duration: 0.28, bounce: 0.18)
 
     var body: some View {
         let dark = knobDark ?? (appearance == .dark)
@@ -465,7 +464,7 @@ struct AppearanceSwitch: View {
         .onTapGesture {
             guard knobDark == nil else { return }   // ignore taps mid-switch
             let target = !dark
-            withAnimation(Self.slide) { knobDark = target }
+            withAnimation(Motion.move) { knobDark = target }
             DispatchQueue.main.async {   // let the slide start before the snapshot is taken
                 AppearanceFade.run {
                     appearance = target ? .dark : .light
@@ -486,7 +485,7 @@ struct AppearanceSwitch: View {
 /// and the snapshot fades out. Colours read from the colour scheme can't animate on their own.
 @MainActor
 enum AppearanceFade {
-    static func run(duration: TimeInterval = 0.16, _ change: () -> Void) {
+    static func run(duration: TimeInterval = Motion.fadeSeconds, _ change: () -> Void) {
         var covers: [NSView] = []
         for window in NSApp.windows where window.isVisible {
             // Only the content is snapshotted: the toolbar's glass can't be captured this way, so the

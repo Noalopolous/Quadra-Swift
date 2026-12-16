@@ -26,6 +26,40 @@ cat > $APP/Contents/Info.plist <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>LSUIElement</key><true/>
+  <key>NSServices</key>
+  <array>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Quadra: Replace with Answer</string></dict>
+      <key>NSMessage</key><string>replaceWithAnswer</string>
+      <key>NSPortName</key><string>Quadra</string>
+      <key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+      <key>NSReturnTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+      <key>NSRequiredContext</key><dict/>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Quadra: Append Answer</string></dict>
+      <key>NSMessage</key><string>appendAnswer</string>
+      <key>NSPortName</key><string>Quadra</string>
+      <key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+      <key>NSReturnTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+      <key>NSRequiredContext</key><dict/>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Quadra: Copy Answer</string></dict>
+      <key>NSMessage</key><string>copyAnswer</string>
+      <key>NSPortName</key><string>Quadra</string>
+      <key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+      <key>NSRequiredContext</key><dict/>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Quadra: Open in Quadra</string></dict>
+      <key>NSMessage</key><string>openInQuadra</string>
+      <key>NSPortName</key><string>Quadra</string>
+      <key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+      <key>NSRequiredContext</key><dict/>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST

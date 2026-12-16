@@ -317,6 +317,8 @@ public enum Symbolic {
             return ("\(wrap(a, 5))^\(wrap(b, 6))", 4)
         case .postfix(let op, let a):
             return (wrap(a, 6) + op.rawValue, 5)
+        case .call("±", let args) where args.count == 2:
+            return ("\(wrap(args[0], 2)) ± \(wrap(args[1], 2))", 1)
         case .call(let name, let args):
             return ("\(name)(\(args.map { format($0) }.joined(separator: ", ")))", 6)
         }

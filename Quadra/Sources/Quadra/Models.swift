@@ -16,6 +16,8 @@ final class CalcTab: ObservableObject, Identifiable {
     @Published var history: [HistoryEntry] = []
     @Published var session = CalcSession()
     @Published var result: CalcResult?
+    @Published var errorCount = 0   // bumped when Return gives an error; drives the nudge
+    @Published var answerCount = 0  // bumped when Return gives an answer; drives the border pulse
     @Published var resultInput: String?
     @Published var showHistory = false
     /// Round the next answer (to the places chosen in the ≈ menu), then switch back off.
@@ -66,6 +68,7 @@ final class CalcTab: ObservableObject, Identifiable {
         if history.count > 200 { history.removeLast() }
         recallIndex = nil
         // Keep the input on errors so it can be fixed; clear it on success.
+        if r.isError { errorCount += 1 } else { answerCount += 1 }
         if !r.isError { setText("") }
         field?.focus()
     }
@@ -105,6 +108,7 @@ final class CalcTab: ObservableObject, Identifiable {
 
     func toggleAngleMode() {
         session.angleMode = session.angleMode == .degrees ? .radians : .degrees
+        UserDefaults.standard.set(session.angleMode.rawValue, forKey: "angleMode")
         field?.focus()
     }
 
@@ -141,8 +145,15 @@ final class AppModel: ObservableObject {
 
     private var toastTask: Task<Void, Never>?
 
-    init() {
+    /// The one model, also reached by Services (Open in Quadra).
+    static let shared = AppModel()
+
+    private init() {
         let first = CalcTab()
+        // The angle unit last chosen, remembered between launches (Services use it too).
+        if let saved = UserDefaults.standard.string(forKey: "angleMode"), let mode = AngleMode(rawValue: saved) {
+            first.session.angleMode = mode
+        }
         tabs = [first]
         selectedID = first.id
     }
@@ -196,11 +207,11 @@ final class AppModel: ObservableObject {
 
     func showToast(_ message: String) {
         toastTask?.cancel()
-        withAnimation(.easeOut(duration: 0.2)) { toast = message }
+        withAnimation(Motion.move) { toast = message }
         toastTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_200_000_000)
             guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.25)) { self?.toast = nil }
+            withAnimation(Motion.exit) { self?.toast = nil }
         }
     }
 

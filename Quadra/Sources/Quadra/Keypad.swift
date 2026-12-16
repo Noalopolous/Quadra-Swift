@@ -122,6 +122,7 @@ struct KeypadView: View {
     @ObservedObject var tab: CalcTab
     @EnvironmentObject var model: AppModel
     let palette: Palette
+    @State private var flashes: [String: Int] = [:]   // bumped when a key is typed on the keyboard
 
     var body: some View {
         let rows = Keypad.rows(for: tab.mode, angle: tab.session.angleMode)
@@ -140,14 +141,16 @@ struct KeypadView: View {
                                 .minimumScaleFactor(0.6)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
-                        .buttonStyle(PillKeyStyle(role: key.role, palette: palette, highlighted: isHighlighted(key)))
+                        .buttonStyle(PillKeyStyle(role: key.role, palette: palette, highlighted: isHighlighted(key),
+                                                  flash: flashes[key.id] ?? 0))
                         .help(key.help)
                         .accessibilityLabel(key.help.isEmpty ? key.id : key.help)
                     }
                 }
             }
         }
-        .animation(ModePicker.switchAnimation, value: tab.mode)
+        .animation(Motion.move, value: tab.mode)
+        .modifier(KeyboardFlash(tab: tab) { flashes[$0, default: 0] += 1 })
     }
 
     private func isHighlighted(_ key: KeySpec) -> Bool {
@@ -173,9 +176,10 @@ struct PillKeyStyle: ButtonStyle {
     let role: KeyRole
     let palette: Palette
     var highlighted = false
+    var flash = 0
 
     func makeBody(configuration: Configuration) -> some View {
-        PillKey(configuration: configuration, role: role, palette: palette, highlighted: highlighted)
+        PillKey(configuration: configuration, role: role, palette: palette, highlighted: highlighted, flash: flash)
     }
 }
 
@@ -184,7 +188,9 @@ private struct PillKey: View {
     let role: KeyRole
     let palette: Palette
     let highlighted: Bool
+    let flash: Int
     @State private var hovering = false
+    @State private var pointer: CGPoint?
 
     var body: some View {
         let pressed = configuration.isPressed
@@ -209,18 +215,19 @@ private struct PillKey: View {
                     // Scoped animations touch only the opacity, never the tint's frame, so the
                     // tint can't drift away from its key while the keypad is moving.
                     .overlay(Capsule().fill(palette.keyHover)
-                        .animation(.easeOut(duration: 0.18)) {
+                        .animation(Motion.fade) {
                             $0.opacity(role != .accent && (hovering || pressed) ? 1 : 0)
                         })
-                    .overlay(Capsule().fill(palette.keyHover)
-                        .animation(.easeOut(duration: 0.08)) {
-                            $0.opacity(role != .accent && pressed ? 1 : 0)
-                        })
+                    // The press highlight spreads from the pointer (KeyFeedback.swift).
+                    .overlay(KeyRipple(pressed: pressed, flash: flash, pointer: pointer,
+                                       color: role == .accent ? palette.onAccent.opacity(0.14) : palette.keyHover))
             )
             .contentShape(Capsule())
             // Scoped to the scale: an implicit animation on `pressed` also caught the layout
             // change the press triggers (docking the graph), moving this key ahead of the rest.
-            .animation(.easeOut(duration: 0.08)) { $0.scaleEffect(pressed ? 0.96 : 1) }
-            .onHover { hovering = $0 }
+            .animation(Motion.tap) { $0.scaleEffect(pressed ? 0.96 : 1) }
+            .onContinuousHover { phase in
+                if case .active(let p) = phase { hovering = true; pointer = p } else { hovering = false; pointer = nil }
+            }
     }
 }

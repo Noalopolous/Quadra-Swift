@@ -23,6 +23,8 @@ public struct CalcResult: Equatable, Sendable {
     public var unit: String?
     /// Rounded by the approximation button; shown with ≈ instead of =.
     public var isApproximation = false
+    /// The ± part of a result worked out from uncertain inputs; nil for ordinary results.
+    public var uncertainty: Double?
 
     public init(kind: Kind, text: String, detail: String? = nil, value: Complex? = nil, unit: String? = nil) {
         self.kind = kind
@@ -34,13 +36,14 @@ public struct CalcResult: Equatable, Sendable {
 
     /// The exact form of a numeric result (π/3, √2/2, 3/4), or nil when there isn't a neater one.
     public var exactText: String? {
-        guard kind == .value, !isApproximation, let v = value, let exact = NumberFormatting.exact(v) else { return nil }
+        guard kind == .value, !isApproximation, uncertainty == nil, let v = value, let exact = NumberFormatting.exact(v) else { return nil }
         return unit.map { "\(exact) \($0)" } ?? exact
     }
 
     /// The same result rounded to `places` decimal places (negative: to tens, hundreds…).
     public func approximated(places: Int) -> CalcResult {
-        guard kind == .value, let v = value else { return self }
+        // A ± answer is already rounded to its uncertainty (decision D3).
+        guard kind == .value, uncertainty == nil, let v = value else { return self }
         var r = self
         r.text = NumberFormatting.approximate(v, places: places) + (unit.map { " \($0)" } ?? "")
         r.detail = "Rounded to the nearest \(NumberFormatting.placeName(places)) from \(text)"
@@ -58,6 +61,10 @@ public struct CalcSession: Sendable {
     public var variables: [String: Complex] = [:]
     public var angleMode: AngleMode = .radians
     public var mode: CalcMode = .algebra
+    /// Every ± measurement typed in this session, by id.
+    public var sources: [Int: UncertaintySource] = [:]
+    /// Variables (and ans) whose value carries a range, with their slope to each measurement.
+    public var ranged: [String: UncertainValue] = [:]
 
     public init(mode: CalcMode = .algebra, angleMode: AngleMode = .radians) {
         self.mode = mode
@@ -118,9 +125,16 @@ public enum Calculator {
             throw CalcError("\(names) \(free.count == 1 ? "has" : "have") no value. Set it with “\(free.sorted()[0]) = 2”, or \(hint).")
         }
 
+        if Uncertainty.involved(node, session) {
+            let (u, sigma) = try Uncertainty.evaluate(node, session: &session)
+            session.variables["ans"] = Complex(u.value)
+            session.ranged["ans"] = u
+            return Uncertainty.result(u, sigma)
+        }
         let v = try Evaluator.evaluate(node, session.context)
         if v.isNaN { throw CalcError("The result is undefined.") }
         session.variables["ans"] = v
+        session.ranged["ans"] = nil
         var detail: String?
         if v.isReal, let f = NumberFormatting.fraction(v.re) { detail = f }
         return CalcResult(kind: .value, text: NumberFormatting.format(v), detail: detail, value: v)
@@ -146,11 +160,23 @@ public enum Calculator {
         // Assignment: x = 5
         if rel == .eq, case .variable(let name) = lhs, name != "ans",
            !rhs.freeVariables().contains(name), unknowns(rhs, session).isEmpty {
+            if Uncertainty.involved(rhs, session) {
+                let (u, sigma) = try Uncertainty.evaluate(rhs, session: &session)
+                session.variables[name] = Complex(u.value)
+                session.ranged[name] = u
+                var r = CalcResult(kind: .assignment, text: "\(name) = \(Uncertainty.format(u.value, sigma))", value: Complex(u.value))
+                r.uncertainty = sigma
+                return r
+            }
             let v = try Evaluator.evaluate(rhs, session.context)
             session.variables[name] = v
+            session.ranged[name] = nil
             return CalcResult(kind: .assignment, text: "\(name) = \(NumberFormatting.format(v))", value: v)
         }
 
+        if Uncertainty.involved(lhs, session) || Uncertainty.involved(rhs, session) {
+            throw CalcError("± doesn't work in equations or comparisons yet.")
+        }
         let free = unknowns(lhs, session).union(unknowns(rhs, session))
 
         // y = f(x) defines a curve.
@@ -241,6 +267,11 @@ public enum Calculator {
         else if candidates.count == 1 { variable = candidates.first! }
         else if mentioned.count == 1 { variable = mentioned.first! }
         else { variable = "x" }
+        // The axis variable is free to vary; anything else carrying a range can't be drawn yet.
+        let ranged = nodes.flatMap { Uncertainty.rangedVariables($0, session).keys }.filter { $0 != variable && $0 != "x" }
+        if nodes.contains(where: { $0.contains(call: "±") }) || !ranged.isEmpty {
+            throw CalcError("± values can't be graphed yet.")
+        }
         if variable != "x" {
             nodes = nodes.map { $0.substituting(variable, with: .variable("x")) }
         }

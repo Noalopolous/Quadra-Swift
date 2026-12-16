@@ -22,7 +22,7 @@ struct GraphWindow: View {
             // The pop-out window grows in; the docked panel slides in from ContentView.
             .scaleEffect(appeared || docked ? 1 : 0.94)
             .opacity(appeared || docked ? 1 : 0)
-            .onAppear { withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { appeared = true } }
+            .onAppear { withAnimation(Motion.settle) { appeared = true } }
             .background(ViewGrabber { model.graphView = $0 })
     }
     @State private var appeared = false
@@ -153,7 +153,7 @@ struct GraphView: View {
                         infoCard(p)
                             .padding(.horizontal, 28)
                             .padding(.bottom, 40)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.panel(.bottom))
                     }
                 }
         }
@@ -220,7 +220,7 @@ struct GraphView: View {
                 iconButton("arrow.counterclockwise", "Reset view (⌘0)", p) { resetView() }
                     .keyboardShortcut("0", modifiers: .command)
                 iconButton("info.circle", showInfo ? "Hide graph info (⌘I)" : "Show graph info (⌘I)",
-                           p, active: showInfo) { withAnimation(.easeOut(duration: 0.2)) { showInfo.toggle() } }
+                           p, active: showInfo) { withAnimation(Motion.move) { showInfo.toggle() } }
                     .keyboardShortcut("i", modifiers: .command)
                 iconButton(docked ? "macwindow.on.rectangle" : "sidebar.right",
                            docked ? "Pop out into its own window" : "Dock beside the calculator", p) { toggleDock() }
@@ -271,8 +271,6 @@ struct GraphView: View {
 
     // MARK: Draw-in animation
 
-    private static let drawDuration = 0.8
-
     /// Pen-stroke each curve from left to right across the current frame.
     private func startDraw() {
         drawToken += 1
@@ -280,7 +278,7 @@ struct GraphView: View {
         drawing = true
         drawProgress = 0
         DispatchQueue.main.async {
-            withAnimation(.easeInOut(duration: Self.drawDuration)) {
+            withAnimation(Motion.draw) {
                 drawProgress = 1
             } completion: {
                 if token == drawToken { drawing = false }   // a newer sweep may have started
@@ -528,7 +526,7 @@ struct GraphView: View {
     private func calculusControls(_ p: Palette) -> some View {
         HStack(alignment: .top, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("Shade integral", isOn: $showShade.animation())
+                Toggle("Shade integral", isOn: $showShade.animation(Motion.fade))
                     .toggleStyle(.switch).controlSize(.small)
                 HStack(spacing: 6) {
                     Text("from").foregroundStyle(p.secondaryText)
@@ -540,10 +538,11 @@ struct GraphView: View {
                 Text(showShade ? "∫ f(x) dx = \(integralValue.map(fmt) ?? "—")" : " ")
                     .font(.system(size: 14, weight: .semibold).monospacedDigit())
                     .foregroundStyle(p.accent)
+                    .popIn("\(request.id)|\(shadeA)|\(shadeB)", anchor: .leading)
             }
             Divider().frame(height: 70)
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("Tangent line", isOn: $showTangent.animation())
+                Toggle("Tangent line", isOn: $showTangent.animation(Motion.fade))
                     .toggleStyle(.switch).controlSize(.small)
                 HStack(spacing: 6) {
                     Text("at x =").foregroundStyle(p.secondaryText)
@@ -633,15 +632,12 @@ struct GraphView: View {
     }
 
     /// Opening a feature's tab turns that feature on; its switch inside the tab turns it off again.
-    /// One curve for everything a tab switch moves: the pill, the card's height and the content fade.
-    /// A critically damped spring: eases in and settles without the hard stop of easeInOut or any bounce.
-    static let tabAnimation = Animation.smooth(duration: 0.34)
-
+    /// One curve (Motion.move) for everything a tab switch moves: the pill, the card's height and the content fade.
     private func select(_ t: InfoTab) {
         guard t != tabNow else { return }
         let tabs = visibleTabs
         tabDirection = (tabs.firstIndex(of: t) ?? 0) >= (tabs.firstIndex(of: tabNow) ?? 0) ? 1 : -1
-        withAnimation(Self.tabAnimation) {
+        withAnimation(Motion.move) {
             infoTab = t
             switch t {
             case .points: showPoints = true
@@ -658,7 +654,7 @@ struct GraphView: View {
             if wave != nil || request.mode == .trigonometry { summaryRow(p) }
             HStack(spacing: 8) {
                 tabBar(p)
-                iconButton("xmark", "Hide graph info (⌘I)", p) { withAnimation(.easeOut(duration: 0.2)) { showInfo = false } }
+                iconButton("xmark", "Hide graph info (⌘I)", p) { withAnimation(Motion.move) { showInfo = false } }
             }
             // A ZStack so the outgoing and incoming tabs overlap while they crossfade; in the VStack
             // they stacked, so the card briefly grew to both heights and the tab row jumped.
@@ -669,8 +665,8 @@ struct GraphView: View {
                     // one fades straight out, so the content follows the pill instead of blinking.
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .offset(x: 14 * tabDirection))
-                            .animation(.smooth(duration: 0.3).delay(0.06)),
-                        removal: .opacity.animation(.easeOut(duration: 0.14))))
+                            .animation(Motion.move.delay(0.06)),
+                        removal: .opacity.animation(Motion.exit)))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()
@@ -751,7 +747,7 @@ struct GraphView: View {
         HStack {
             Text(text).foregroundStyle(p.secondaryText)
             Spacer(minLength: 8)
-            Toggle("Show on graph", isOn: isOn.animation(.easeOut(duration: 0.25)))
+            Toggle("Show on graph", isOn: isOn.animation(Motion.fade))
                 .toggleStyle(.switch).controlSize(.small)
         }
     }
@@ -771,9 +767,10 @@ struct GraphView: View {
                             }
                             GridRow {
                                 Text("y").foregroundStyle(p.secondaryText)
-                                ForEach(keyXs, id: \.self) { x in
+                                ForEach(Array(keyXs.enumerated()), id: \.element) { i, x in
                                     let y = f(x)
                                     Text(y.isFinite ? fmt(y) : "—")
+                                        .popIn(request.id, delay: Double(i) * 0.025, anchor: .trailing)
                                 }
                             }
                         }
@@ -796,6 +793,7 @@ struct GraphView: View {
                                     Capsule().fill(color(m.curve, p)).frame(width: 14, height: 3)
                                     Text(m.label).foregroundStyle(p.text).lineLimit(1).frame(maxWidth: 200, alignment: .leading)
                                     Text(meetingText(m)).foregroundStyle(p.accent).lineLimit(1)
+                                        .popIn(request.id, anchor: .leading)
                                 }
                                 .font(.system(size: 12, weight: .medium).monospacedDigit())
                             }
@@ -818,6 +816,7 @@ struct GraphView: View {
                                         Text(a.equation)
                                             .font(.system(size: 14, weight: .semibold).monospacedDigit())
                                             .foregroundStyle(asymptoteColor(p))
+                                            .popIn(request.id, anchor: .leading)
                                         Text(a.kind == .vertical ? "vertical" : a.kind == .horizontal ? "horizontal \(a.side)" : "slant \(a.side)")
                                             .font(.system(size: 11))
                                             .foregroundStyle(p.secondaryText)
@@ -913,6 +912,7 @@ struct GraphView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 11)).foregroundStyle(p.secondaryText)
             Text(value).font(.system(size: 14, weight: .semibold).monospacedDigit()).foregroundStyle(p.accent)
+                .popIn(request.id, anchor: .leading)
         }
     }
 
@@ -954,7 +954,7 @@ struct GraphView: View {
     }
 
     private func zoom(by factor: Double) {
-        withAnimation(.easeOut(duration: 0.2)) {
+        withAnimation(Motion.move) {
             xDomain = Self.scaled(xDomain, factor)
             yDomain = Self.scaled(yDomain, factor)
         }
@@ -962,7 +962,7 @@ struct GraphView: View {
 
     private func resetView() {
         let x = Self.initialXDomain(plan: plan, mode: request.mode, angle: request.angleMode)
-        withAnimation(.easeOut(duration: 0.25)) {
+        withAnimation(Motion.move) {
             xDomain = x
             yDomain = Self.autoYDomain(functions, x)
         }
@@ -1047,7 +1047,7 @@ private struct SnapLabel: View {
         .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
         .scaleEffect(shown ? 1 : 0.6, anchor: .bottom)
         .opacity(shown ? 1 : 0)
-        .onAppear { withAnimation(.spring(response: 0.28, dampingFraction: 0.62)) { shown = true } }
+        .onAppear { withAnimation(Motion.settle) { shown = true } }
     }
 }
 
@@ -1083,7 +1083,7 @@ private struct AsymptoteLayer: View {
                 }
             }
         }
-        .onAppear { withAnimation(.easeOut(duration: 0.6)) { drawn = 1 } }
+        .onAppear { withAnimation(Motion.draw) { drawn = 1 } }
     }
 
     private func labelPoint(_ l: Line, _ size: CGSize) -> CGPoint {
