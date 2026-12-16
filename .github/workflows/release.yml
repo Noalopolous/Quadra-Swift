@@ -27,7 +27,7 @@ jobs:
     # Quadra uses macOS 26 features, so it needs the macOS 26 SDK.
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Build Quadra.app (Apple silicon and Intel)
         working-directory: Quadra
