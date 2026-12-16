@@ -37,11 +37,11 @@ jobs:
           VERSION: ${{ inputs.version || '0.0-test' }}
           BUILD_NUMBER: ${{ github.run_number }}
           UNIVERSAL: "1"
-        run: Scripts/build-app.sh
+        run: zsh Scripts/build-app.sh
 
       - name: Pack Quadra.dmg
         working-directory: Quadra
-        run: Scripts/make-dmg.sh
+        run: zsh Scripts/make-dmg.sh
 
       - name: Keep the file on this run
         uses: actions/upload-artifact@v4
