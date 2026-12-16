@@ -25,7 +25,9 @@ permissions:
 jobs:
   build:
     # Quadra uses macOS 26 features, so it needs the macOS 26 SDK.
-    runs-on: macos-26
+    # The Intel image still builds for both chip types, and GitHub's Apple silicon
+    # Macs (macos-26) were too busy: three runs gave up after 15 minutes in the queue.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
 
