@@ -348,8 +348,9 @@ struct GraphAnalysisTests {
         #expect(GraphAnalysis.turningPoints(tan, in: -5...5).isEmpty)
     }
 
-    func asymptotes(_ input: String, _ range: ClosedRange<Double> = -10...10) throws -> [GraphAnalysis.Asymptote] {
-        let plan = try Calculator.graphPlan(for: input, session: CalcSession(mode: .calculus, angleMode: .radians))
+    func asymptotes(_ input: String, _ range: ClosedRange<Double> = -10...10,
+                    angle: AngleMode = .radians) throws -> [GraphAnalysis.Asymptote] {
+        let plan = try Calculator.graphPlan(for: input, session: CalcSession(mode: angle == .degrees ? .trigonometry : .calculus, angleMode: angle))
         return GraphAnalysis.asymptotes(of: plan.curves[0].node, plan.context, in: range)
     }
 
@@ -373,6 +374,13 @@ struct GraphAnalysisTests {
         #expect(e.map(\.equation) == ["y = 0"] && e[0].side == "as x → −∞")
         #expect(try asymptotes("x^2").isEmpty)
         #expect(try asymptotes("sin(x)").isEmpty)
+    }
+
+    // 10⁴°, 10⁶° and 10⁸° are all 280° round the circle, which once looked like y = ±0.984808.
+    @Test func periodicInDegreesHasNoAsymptote() throws {
+        #expect(try asymptotes("sin(x)", -360...360, angle: .degrees).isEmpty)
+        #expect(try asymptotes("cos(x)", -360...360, angle: .degrees).isEmpty)
+        #expect(try asymptotes("x + sin(x)", -360...360, angle: .degrees).isEmpty)
     }
 }
 

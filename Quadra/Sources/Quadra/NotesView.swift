@@ -24,7 +24,7 @@ struct NotesView: View {
                 }
                 .onChange(of: focus) { _, f in
                     tab.focusedNote = f
-                    if let f { withAnimation { proxy.scrollTo(f) } }
+                    if let f { withAnimation(Motion.move) { proxy.scrollTo(f) } }
                 }
             }
             Divider().overlay(palette.border)

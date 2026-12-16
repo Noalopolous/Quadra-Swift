@@ -2,14 +2,26 @@ import SwiftUI
 import CalcEngine
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Registered before launch finishes, so a Service that launched Quadra is answered straight away.
+        NSApp.servicesProvider = ServiceProvider.shared
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Tabs are drawn by the app; turn off AppKit's own window tabs.
         NSWindow.allowsAutomaticWindowTabbing = false
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
         Task { @MainActor in _ = CurrencyRates.shared }   // starts loading exchange rates
         let stored = UserDefaults.standard.string(forKey: "appearance") ?? AppearancePreference.dark.rawValue
         (AppearancePreference(rawValue: stored) ?? .dark).apply()
+        // Info.plist starts Quadra as a background app (LSUIElement). An ordinary launch becomes a
+        // normal app with a Dock icon; a launch to answer a Service stays out of sight.
+        if !Background.finishLaunching() { Background.becomeForeground() }
+    }
+
+    /// Opening Quadra while it runs in the background for Services brings up the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if Background.active { Background.becomeForeground() }
+        return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -18,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct QuadraApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @StateObject private var model = AppModel()
+    @StateObject private var model = AppModel.shared
     @AppStorage("appearance") private var appearance: AppearancePreference = .dark
 
     var body: some Scene {
@@ -38,6 +50,10 @@ struct QuadraApp: App {
                 .environmentObject(model)
         }
         .defaultSize(width: 760, height: 760)
+
+        Settings {
+            SettingsView()
+        }
     }
 }
 
@@ -76,10 +92,10 @@ struct CalculatorCommands: Commands {
         }
         CommandMenu("Calculator") {
             ForEach(Array(CalcMode.allCases.enumerated()), id: \.element) { i, mode in
-                Button(mode.title) { withAnimation(ModePicker.switchAnimation) { model.selected.showNotes = false; model.selected.mode = mode } }
+                Button(mode.title) { withAnimation(Motion.move) { model.selected.showNotes = false; model.selected.mode = mode } }
                     .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [.command, .option])
             }
-            Button("Notes") { withAnimation(ModePicker.switchAnimation) { model.selected.showNotes = true } }
+            Button("Notes") { withAnimation(Motion.move) { model.selected.showNotes = true } }
                 .keyboardShortcut("4", modifiers: [.command, .option])
             Divider()
             Button("Toggle Degrees / Radians") { model.selected.toggleAngleMode() }

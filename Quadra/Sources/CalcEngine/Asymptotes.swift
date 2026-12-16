@@ -140,8 +140,10 @@ extension GraphAnalysis {
     }
 
     private static func limit(_ f: (Double) -> Double, sign: Double) -> Double? {
-        let v = [1e4, 1e6, 1e8].map { f(sign * $0) }
+        // Powers of ten can share an angle (10⁴°, 10⁶° and 10⁸° are all 280°), so √2·10⁸ checks a wave isn't settling.
+        let v = [1e4, 1e6, 1e8, 2.0.squareRoot() * 1e8].map { f(sign * $0) }
         guard v.allSatisfy(\.isFinite), abs(v[2] - v[1]) <= 1e-5 * max(1, abs(v[2])),
+              abs(v[3] - v[2]) <= 1e-5 * max(1, abs(v[2])),
               abs(v[1] - v[0]) <= 1e-2 * max(1, abs(v[2])) else { return nil }
         return clean((v[2] * 1e6).rounded() / 1e6)
     }
@@ -151,8 +153,10 @@ extension GraphAnalysis {
         guard s1.isFinite, s2.isFinite, abs(s1 - s2) < 1e-5 * max(1, abs(s2)) else { return nil }
         let m = (s2 * 1e5).rounded() / 1e5
         guard m != 0, abs(m) < 1e6 else { return nil }
-        let b1 = f(sign * 1e5) - m * sign * 1e5, b2 = f(sign * 1e7) - m * sign * 1e7
-        guard b1.isFinite, b2.isFinite, abs(b1 - b2) < 1e-3 * max(1, abs(b2)) else { return nil }
+        let r = 2.0.squareRoot() * 1e7
+        let b1 = f(sign * 1e5) - m * sign * 1e5, b2 = f(sign * 1e7) - m * sign * 1e7, b3 = f(sign * r) - m * sign * r
+        guard b1.isFinite, b2.isFinite, b3.isFinite, abs(b1 - b2) < 1e-3 * max(1, abs(b2)),
+              abs(b3 - b2) < 1e-3 * max(1, abs(b2)) else { return nil }
         return (m, clean((b2 * 1e4).rounded() / 1e4))
     }
 

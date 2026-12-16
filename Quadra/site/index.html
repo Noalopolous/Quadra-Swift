@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quadra: a graphing calculator for the Mac</title>
+<meta name="description" content="Quadra answers as you type: algebra, trigonometry and calculus, with a live graph, unit conversion and Notes that add up. Free, version 1.0.">
+<meta name="claude:search" content="Quadra download page: a free graphing calculator for the Mac. Dark-only design built with Taste Skill, IBM Plex, a live calculator demo, features, Notes, Services, 0% idle CPU, questions and privacy.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quadra: a graphing calculator for the Mac">
+<meta property="og:description" content="Algebra, trigonometry and calculus with a live graph. Free for Mac.">
+<!-- og:image: the hero's tile as share.jpg once the skill's shoot.mjs can run (it needs Chrome). -->
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#121212">
+<!-- <link rel="canonical" href="https://[Quadra's domain]/"> once there is a domain -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preload" href="fonts/plex-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<!-- IBM Plex, hosted with the page (SIL Open Font License, fonts/OFL.txt), so the page loads nothing from other sites. -->
+<style>
+@font-face { font-family: "IBM Plex Sans"; src: url(fonts/plex-sans-var.woff2) format("woff2"); font-weight: 400 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url(fonts/plex-mono-400.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url(fonts/plex-mono-500.woff2) format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+/* start.mjs brand: Quadra's own dark theme (Sources/Quadra/Theme.swift) with the dealt Plex pairing */
+:root {
+  --p-bg: #121212; --p-surface: #1c1c1c; --p-ink: #ffffff; --p-muted: #9a9a9a;
+  --p-accent: #ffffff; --p-accent-ink: #121212; --p-action: #ffffff; --p-action-ink: #121212;
+  --p-inv-bg: #ffffff; --p-inv-surface: #ececec; --p-inv-ink: #121212; --p-inv-muted: #616161;
+  --p-inv-accent: #121212; --p-inv-accent-ink: #ffffff; --p-inv-action: #121212; --p-inv-action-ink: #ffffff;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.035em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<!-- page CSS: only what sits inside a visual (Quadra's own UI, drawn in HTML) and one --p-h per card group -->
+<style>
+:root { color-scheme: dark;
+  /* the lit ground behind UI, in Quadra's greys (the page is dark only) */
+  --ground-bg: #1a1a1a; --ground-surface: #222; --ground-ink: #fff; --ground-accent: #fff;
+  /* Quadra's tokens, from Theme.swift */
+  --q-bg: #121212; --q-surface: #1c1c1c; --q-line: #2a2a2a; --q-key: #262626; --q-dim: #9a9a9a; --q-err: #f0907a;
+  --q-lit: radial-gradient(120% 80% at 70% 0%, #2a2a2a 0%, #1a1a1a 55%, #151515 100%);
+}
+
+/* ---- The glowing border, as in Effects.swift: a crisp edge and a blurred halo, each with one slow band
+   of light drifting left to right (480px every 14s); an answer sends a pulse round it both ways. ---- */
+.glow { position: relative; isolation: isolate; }
+.glow > .edge { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--q-line); pointer-events: none; z-index: 2; }
+.ring { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.halo { position: absolute; inset: 0; border-radius: inherit; filter: blur(4px); opacity: .55; pointer-events: none; z-index: 1; }
+.halo .ring { inset: 1px; padding: 4px; }
+.glow > .ring { z-index: 3; }
+.ring i { position: absolute; top: 0; bottom: 0; left: -480px; width: calc(100% + 960px); will-change: transform;
+  background: repeating-linear-gradient(90deg,
+   rgb(255 255 255 / .19) 0, rgb(255 255 255 / .42) 40px, rgb(255 255 255 / .65) 80px, rgb(255 255 255 / .75) 120px,
+   rgb(255 255 255 / .65) 160px, rgb(255 255 255 / .42) 200px, rgb(255 255 255 / .19) 240px, rgb(255 255 255 / .05) 280px,
+   transparent 320px, transparent 360px, rgb(255 255 255 / .05) 440px, rgb(255 255 255 / .19) 480px);
+  animation: q-drift 14s linear infinite; }
+.paused .ring i { animation-play-state: paused; }
+@keyframes q-drift { to { transform: translateX(480px); } }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ring path { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0 3; opacity: 0; }
+
+/* ---- Quadra's window, drawn in HTML from the app (tab bar, expression card, answer, modes, keypad) ---- */
+.qc { background: var(--q-bg); color: #fff; border-radius: 14px; border: 1px solid var(--q-line); overflow: hidden; text-align: left;
+      font: 400 14px/1.3 var(--font-text); box-shadow: 0 30px 70px -30px rgb(0 0 0 / .8); }
+.qc__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; background: #0b0b0b; border-bottom: 1px solid var(--q-line); color: var(--q-dim); font-size: 13px; }
+.qc__dots { display: flex; gap: 6px; } .qc__dots i { width: 10px; height: 10px; border-radius: 50%; background: #3a3a3a; }
+.qc__bar img { width: 22px; height: auto; margin-left: 6px; }
+.qc__tab { display: inline-flex; align-items: center; height: 40px; margin-left: 10px; padding: 0 12px; color: #fff; font-weight: 500; border-bottom: 2px solid #fff; white-space: nowrap; }
+.qc__body { padding: 14px; display: grid; gap: 12px; }
+.qc__expr { border-radius: 16px; background: var(--q-surface); }
+.qc__expr > .qc__ph { display: block; padding: 14px 18px; font-size: 18px; color: #7d7d7d; position: relative; z-index: 4; }
+.qc__out { display: grid; justify-items: end; align-content: end; gap: 2px; padding: 4px 6px 0; min-height: 64px; }
+.qc__q { color: var(--q-dim); font-size: 13px; }
+.qc__a { font: 500 30px/1.1 var(--font-display); letter-spacing: -.01em; text-align: right; }
+.qc__modes { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border-radius: 99px; background: var(--q-surface); font-size: 13px; color: var(--q-dim); text-align: center; }
+.qc__modes > * { padding: 6px 0; border-radius: 99px; }
+.qc__modes .is-on { color: #fff; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55); background: var(--q-bg); }
+.qc__keys { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.qc__keys > * { --k: 46px; display: block; text-align: center; white-space: nowrap; height: var(--k); line-height: var(--k); border-radius: 99px; background: var(--q-key); color: #fff; font: 500 16px/1 var(--font-text); border: 0; padding: 0; }
+.qc__keys > .n { background: #3a3a3a; font-weight: 400; }
+.qc__keys > .go { background: #fff; color: #121212; }
+.qc__keys sup, .qc__keys sub { font-size: .62em; }
+
+/* the hero's frame: Quadra's window cut by the frame's right and bottom, the graph card over its lower left */
+.hero__art { background: var(--q-lit); }
+.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; border-radius: 12px; overflow: hidden; border: 1px solid var(--q-line); box-shadow: 0 24px 60px -24px rgb(0 0 0 / .8); }
+.hero__art > .ly-piece--note img { display: block; width: 100%; height: auto; }
+.hero__art .qc__body { padding-right: var(--ly-cut-room); gap: 14px; }
+.hero__art > .ly-piece--main { bottom: calc(-1 * var(--ly-cut)); }
+.hero__art .qc__out { min-height: 104px; }
+.hero__art .qc__a { font-size: 38px; }
+.hero__art .qc__keys > * { --k: 54px; }
+@media (max-width: 1023px) { .hero__art .qc__out { min-height: 64px; } .hero__art .qc__a { font-size: 30px; } }
+.hero__proof { color: var(--muted); font-size: var(--t-small); }
+/* "calculator" is exactly the hyphenation limit and splits on the hero line; keep it whole */
+#hero-h { hyphens: manual; -webkit-hyphens: manual; }
+
+/* ---- #try: the app frame (sections-library.md, app-frame): the history beside the open calculator ---- */
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--q-bg); border: 1px solid var(--q-line); border-radius: 14px; box-shadow: 0 30px 70px -30px rgb(0 0 0 / .8); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--q-line); }
+.app > .app__pane--list::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--q-bg)); pointer-events: none; }
+.hist__head { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 18px; border-bottom: 1px solid var(--q-line); font-weight: 500; font-size: 14px; }
+.hist__head span { color: var(--q-dim); font-weight: 400; font-size: 13px; }
+.hist { list-style: none; margin: 0; padding: 6px; display: grid; }
+.hist button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font: 400 15px/1.3 var(--font-text); color: #fff; }
+.hist button:hover { background: var(--q-surface); }
+.hist button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.hist button span:last-child { color: var(--q-dim); font-variant-numeric: tabular-nums; }
+.try__calc { display: grid; gap: 12px; padding: 18px; align-content: start; }
+.try__calc .qc__expr { transition: background-color .6s ease-out; }
+.try__calc .qc__expr.bad { background: color-mix(in srgb, var(--q-err) 12%, var(--q-surface)); transition: none; }
+.try__calc label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.try__calc input { display: block; width: 100%; background: none; border: 0; outline: 0; color: #fff; font: 400 20px/1.2 var(--font-text); padding: 16px 20px; border-radius: 16px; position: relative; z-index: 4; }
+.try__calc input::placeholder { color: #8a8a8a; }
+.try__calc .qc__expr:has(input:focus-visible) > .edge { border-color: #fff; }
+.try__calc .qc__a.err { color: var(--q-err); font-size: 20px; }
+.try__calc .qc__a.pop { animation: q-pop .32s cubic-bezier(.2,.8,.2,1); }
+@keyframes q-pop { from { opacity: 0; transform: scale(.92); transform-origin: right center; } }
+.try__calc .qc__keys button { cursor: pointer; --k: 48px; transition: background-color .15s ease-out; }
+.try__calc .qc__keys button:hover { background: #333; }
+.try__calc .qc__keys button.n:hover { background: #474747; }
+.try__calc .qc__keys button.go:hover { background: #e6e6e6; }
+.try__calc .qc__keys button:active { background: #4a4a4a; }
+.try__calc .qc__keys button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.try__calc .qc__keys button[aria-disabled="true"] { color: #989898; cursor: default; }
+.q-nudge { animation: q-nudge .35s ease-out; }
+@keyframes q-nudge { 25% { transform: translateX(4px); } 75% { transform: translateX(-4px); } }
+@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+/* below 1024 the calculator stands alone, so every key, Return included, stays on the screen */
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-left: 0; }
+}
+@media (max-width: 639px) {
+  .try__calc { padding: 12px; gap: 10px; }
+  .qc__keys { gap: 6px; }
+  .try__calc .qc__keys button { --k: 44px; font-size: 15px; }
+  .try__calc .qc__modes { display: none; }
+}
+
+/* ---- #features: four panels, each a piece of Quadra's own UI ---- */
+#features .panel { --p-h: 300px; background: var(--q-lit); }
+#features .stage { position: absolute; inset: 0; }
+.mini { position: absolute; left: 32px; right: 32px; top: 32px; display: grid; gap: 10px; font: 400 15px/1.35 var(--font-text); color: #fff; }
+.mini .qc__expr > .qc__ph { color: #fff; font-size: 17px; }
+.mini__ans { justify-self: end; font: 500 22px/1.25 var(--font-display); text-align: right; }
+.mini__note { justify-self: end; color: var(--q-dim); font-size: 13px; }
+.mini--rows { gap: 0; border: 1px solid var(--q-line); border-radius: 14px; background: var(--q-bg); overflow: hidden; }
+.mini--rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--q-line); }
+.mini--rows > div:first-child { border-top: 0; }
+.mini--rows b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini--graph { top: 24px; bottom: 0; border: 1px solid var(--q-line); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--q-surface); align-content: start; padding: 14px 16px 0; overflow: hidden; }
+.mini--graph .mini__title { font-weight: 500; }
+.mini--graph .mini__title span { display: block; color: var(--q-dim); font-weight: 400; font-size: 13px; }
+.mini--graph svg { width: 100%; height: auto; display: block; overflow: visible; }
+.mini--graph .ax { stroke: #4a4a4a; stroke-width: 1; }
+.mini--graph .fn { fill: none; stroke: #fff; stroke-width: 2.5; }
+.mini--graph .pt { fill: #fff; }
+.mini--graph text { fill: var(--q-dim); font: 400 15px var(--font-text); }
+.mini--keys .qc__keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mini--keys .qc__keys > * { --k: 48px; }
+@media (max-width: 639px) {
+  #features .panel { --p-h: 200px; }
+  .mini { left: 16px; right: 16px; top: 16px; }
+  .mini--graph { top: 16px; }
+}
+
+/* ---- #notes: Quadra's Notes mode ---- */
+#notes .frame, #anywhere .frame, #calm .frame { position: relative; overflow: hidden; background: var(--q-lit); }
+#notes .frame > .notes-win { position: absolute; left: var(--s-8); top: var(--s-8); right: calc(-1 * var(--s-5)); }
+.notes-win .qc__body { padding: 0; gap: 0; }
+.nrow { display: flex; justify-content: space-between; gap: 16px; padding: 11px 18px; padding-right: calc(18px + var(--s-6)); border-top: 1px solid var(--q-line); font-size: 15px; }
+.qc__body > .nrow:first-child { border-top: 0; }
+.nrow b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nrow--c { color: var(--q-dim); }
+.nrow--t { background: var(--q-surface); }
+@media (max-width: 639px) { #notes .frame > .notes-win { left: var(--s-4); top: var(--s-4); } }
+
+/* ---- #anywhere: the Services menu ---- */
+#anywhere .frame { background: var(--p-bg); }
+#anywhere .frame > .svc { position: absolute; left: var(--s-8); top: var(--s-8); right: var(--s-8); font: 400 15px/1.35 var(--font-text); color: #fff; }
+.svc__doc { margin: 0 0 var(--s-4); padding: var(--s-5); border: 1px solid var(--q-line); border-radius: 12px; background: #1e1e1e; color: #fff; font-size: 17px; line-height: 1.6; }
+.svc__sel { padding: 2px 4px; border-radius: 3px; background: #3f638b; font-variant-numeric: tabular-nums; }
+.svc__menu { border: 1px solid #3a3a3a; border-radius: 12px; background: #242424; padding: 6px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / .8); }
+.svc__menu p { margin: 0; padding: 8px 12px 6px; color: var(--q-dim); font-size: 13px; }
+.svc__menu ul { list-style: none; margin: 0; padding: 0; }
+.svc__menu li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 12px; border-radius: 7px; }
+.svc__menu li:first-child { background: #3d6bd1; }
+.svc__menu li span:last-child { color: rgb(255 255 255 / .75); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 639px) { #anywhere .frame > .svc { left: var(--s-4); right: var(--s-4); top: var(--s-4); } .svc__doc { padding: var(--s-4); font-size: 15px; } .svc__menu li span:last-child { display: none; } }
+
+/* ---- #calm: one figure set large ---- */
+#calm .frame { align-items: flex-end; }
+.figure-big { font: var(--display-weight) clamp(120px, 17vw, 240px)/0.9 var(--font-display); letter-spacing: -0.05em; margin: 0; }
+#calm .frame p + p { color: var(--muted); margin-top: var(--s-4); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .ring i { animation: none; transform: translateX(240px); }
+  .q-nudge, .try__calc .qc__a.pop { animation: none; }
+}
+</style>
+</head>
+<body>
+<!-- type: software (a native Mac app). Kind software.
+     deal: hero collage, nav nav-mega, close close-word, footer footer-columns, rhythm surface-pairs, buttons solid,
+     mark: Quadra's own logo; palette: Quadra's own (start.mjs brand), pairing plex (IBM Plex Sans + Mono);
+     the effect: Quadra's glowing border on the expression card (hero and #try); no grounds.
+     moments: iris-opens in #anywhere (the one .ground-surface section). -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img src="img/logo.png" alt="" width="28" height="28" style="width:28px;height:auto">Quadra</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#features">Features <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Maths</p>
+              <a href="#features">Solver<span>Finds x in equations</span></a>
+              <a href="#features">Graphs<span>Key points as you type</span></a>
+              <a href="#features">Calculus<span>Integrals, limits and sums</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Everyday</p>
+              <a href="#features">Units<span>Lengths, weights and money</span></a>
+              <a href="#notes">Notes<span>Labelled sums with a total</span></a>
+              <a href="#anywhere">Services<span>Answers inside other apps</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#try">
+              <div class="panel"><img class="frame__img" src="img/graph.jpg" alt="Quadra's graph of sin(x) with the area from 0 to π shaded" style="object-fit:cover;object-position:50% 20%"></div>
+              <span class="t-card">The calculator, here</span>
+              <span class="t-small muted">It runs on this page</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#try">Try</a></div>
+      <div class="nav__item"><a class="nav__link" href="#notes">Notes</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <!-- Placeholder: point the three Download links at the signed, notarized .dmg when it exists. -->
+      <a class="btn btn--primary" href="Quadra.dmg">Download for Mac</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">A graphing calculator for the Mac</h1>
+        <p class="hero__lead">Type an expression and Quadra answers as you go: algebra, trigonometry and calculus, with the graph beside the keypad. Free, version 1.0.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="Quadra.dmg">Download for Mac<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#try">Try the calculator</a>
+        </div>
+        <p class="hero__proof">Idles at 0% CPU. No account, no tracking.</p>
+      </div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="Quadra in Calculus mode: the integral of sin(x) from 0 to π equals 2, with its graph and the area shaded">
+        <div class="ly-piece ly-piece--main qc" aria-hidden="true">
+          <div class="qc__bar"><span class="qc__dots"><i></i><i></i><i></i></span><img src="img/logo.png" alt=""><span class="qc__tab">∫(sin(x), 0, π)</span></div>
+          <div class="qc__body">
+            <div class="qc__expr glow"><span class="qc__ph">Enter an expression</span></div>
+            <div class="qc__out"><span class="qc__q">∫(sin(x), 0, π)</span><span class="qc__a">= 2</span></div>
+            <div class="qc__modes"><span>Algebra</span><span>Trigonometry</span><span class="is-on">Calculus</span><span>Notes</span></div>
+            <div class="qc__keys">
+              <span>d⁄dx</span><span>f′(a)</span><span>∫<sub>a</sub><sup>b</sup></span><span>(</span><span>)</span><span>⌫</span><span>AC</span>
+              <span>lim</span><span>Σ</span><span>∞</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span>÷</span>
+              <span>ln</span><span>e</span><span>e<sup>□</sup></span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span>×</span>
+              <span>x<sup>□</sup></span><span>√□</span><span>⌁</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span>−</span>
+              <span>x</span><span>y</span><span>=</span><span class="n">0</span><span class="n">.</span><span class="go">↵</span><span>+</span>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note" aria-hidden="true"><img src="img/graph.jpg" width="598" height="666" alt=""></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="try" aria-labelledby="try-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="section-head span-5"><h2 id="try-h">Try the calculator on this page</h2></div>
+        <p class="span-6 start-7 muted">Pick a line from the history or type your own, then press Return. Each answer sends light round the card; a mistake gets one small nudge. Graphs and the other modes are in the app.</p>
+      </div>
+      <div class="ui app fill">
+        <div class="app__pane app__pane--list">
+          <div class="hist__head">History <span>Trigonometry</span></div>
+          <ul class="hist" id="hist">
+            <li><button type="button"><span>18 × 24.5</span><span>441</span></button></li>
+            <li><button type="button"><span>√2 × √8</span><span>4</span></button></li>
+            <li><button type="button"><span>2^10 − 1</span><span>1023</span></button></li>
+            <li><button type="button"><span>(3 + 4) × 2</span><span>14</span></button></li>
+            <li><button type="button"><span>sin(30°)</span><span>0.5</span></button></li>
+            <li><button type="button"><span>cos(π)</span><span>−1</span></button></li>
+            <li><button type="button"><span>tan⁻¹(1)</span><span>0.785398163397</span></button></li>
+            <li><button type="button"><span>15% × 240</span><span>36</span></button></li>
+            <li><button type="button"><span>√(3^2 + 4^2)</span><span>5</span></button></li>
+            <li><button type="button"><span>2π × 6</span><span>37.6991118431</span></button></li>
+            <li><button type="button"><span>1 ÷ 7</span><span>0.142857142857</span></button></li>
+          </ul>
+        </div>
+        <div class="app__pane app__pane--open">
+          <form class="try__calc" id="demo" autocomplete="off">
+            <div class="qc__expr glow" id="card">
+              <label for="expr">Expression</label>
+              <input id="expr" name="expr" type="text" spellcheck="false" autocapitalize="off" placeholder="Enter an expression" enterkeyhint="go">
+            </div>
+            <div class="qc__out" aria-live="polite"><span class="qc__q" id="q">sin(30°)</span><span class="qc__a" id="a">= 0.5</span></div>
+            <div class="qc__modes" aria-hidden="true"><span>Algebra</span><span class="is-on">Trigonometry</span><span>Calculus</span><span>Notes</span></div>
+            <div class="qc__keys" id="keys">
+              <button type="button" data-in="sin(">sin</button><button type="button" data-in="cos(">cos</button><button type="button" data-in="tan(">tan</button><button type="button" data-in="(">(</button><button type="button" data-in=")">)</button><button type="button" data-k="del" aria-label="Delete">⌫</button><button type="button" data-k="ac" aria-label="Clear">AC</button>
+              <button type="button" data-in="sin⁻¹(" aria-label="Inverse sine">sin<sup>−1</sup></button><button type="button" data-in="cos⁻¹(" aria-label="Inverse cosine">cos<sup>−1</sup></button><button type="button" data-in="tan⁻¹(" aria-label="Inverse tangent">tan<sup>−1</sup></button><button type="button" class="n" data-in="7">7</button><button type="button" class="n" data-in="8">8</button><button type="button" class="n" data-in="9">9</button><button type="button" data-in=" ÷ " aria-label="Divide">÷</button>
+              <button type="button" data-in="π" aria-label="Pi">π</button><button type="button" data-in="^" aria-label="Power">x<sup>□</sup></button><button type="button" data-in="√(" aria-label="Square root">√□</button><button type="button" class="n" data-in="4">4</button><button type="button" class="n" data-in="5">5</button><button type="button" class="n" data-in="6">6</button><button type="button" data-in=" × " aria-label="Multiply">×</button>
+              <button type="button" data-k="angle" id="angle" aria-label="Angle unit: radians. Switch to degrees">RAD</button><button type="button" data-in="°" aria-label="Degrees">°</button><button type="button" aria-disabled="true" title="Graphs are in the app" aria-label="Graph, in the app">⌁</button><button type="button" class="n" data-in="1">1</button><button type="button" class="n" data-in="2">2</button><button type="button" class="n" data-in="3">3</button><button type="button" data-in=" − " aria-label="Minus">−</button>
+              <button type="button" aria-disabled="true" title="Variables are in the app" aria-label="x, in the app">x</button><button type="button" aria-disabled="true" title="Variables are in the app" aria-label="y, in the app">y</button><button type="button" aria-disabled="true" title="Solving is in the app" aria-label="Equals, in the app">=</button><button type="button" class="n" data-in="0">0</button><button type="button" class="n" data-in=".">.</button><button type="submit" class="go" aria-label="Return: calculate">↵</button><button type="button" data-in=" + " aria-label="Plus">+</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="features-h">Maths for school and work. <span class="muted">Three modes, each with its own keypad.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row span-6">
+            <h3>Solves equations and inequalities</h3>
+            <p>Type the equation with an equals sign and Quadra returns every real x, or exact forms with Exact answers on.</p>
+            <div class="panel panel--flush" role="img" aria-label="x squared minus 2 equals 0, solved: x equals minus 1.41421356237 and x equals 1.41421356237">
+              <div class="stage"><div class="mini" aria-hidden="true">
+                <div class="qc__expr"><span class="qc__ph">x^2 − 2 = 0</span></div>
+                <span class="mini__ans">x = −1.41421356237,<br>x = 1.41421356237</span>
+                <span class="mini__note">Solutions</span>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row span-6">
+            <h3>Graphs the function with its key points</h3>
+            <p>Intercepts, maxima, minima and asymptotes are marked as you type. Overlay another tab to see where two curves meet.</p>
+            <div class="panel panel--flush" role="img" aria-label="Graph of x cubed minus 3x with its maximum at minus 1, 2, its minimum at 1, minus 2 and three x-intercepts">
+              <div class="stage"><div class="mini mini--graph" aria-hidden="true">
+                <span class="mini__title">x^3 − 3x<span>Max (−1, 2) · Min (1, −2)</span></span>
+                <svg viewBox="0 0 560 300">
+                  <line class="ax" x1="0" y1="150" x2="560" y2="150"/><line class="ax" x1="280" y1="0" x2="280" y2="300"/>
+                  <path class="fn" d="M28.0 329.9L35.0 298.1L42.0 268.5L49.0 241.1L56.0 215.9L63.0 192.7L70.0 171.6L77.0 152.4L84.0 135.1L91.0 119.6L98.0 105.8L105.0 93.8L112.0 83.3L119.0 74.4L126.0 67.0L133.0 61.0L140.0 56.4L147.0 53.1L154.0 51.0L161.0 50.1L168.0 50.2L175.0 51.5L182.0 53.6L189.0 56.7L196.0 60.7L203.0 65.4L210.0 70.8L217.0 76.9L224.0 83.5L231.0 90.7L238.0 98.3L245.0 106.4L252.0 114.7L259.0 123.3L266.0 132.1L273.0 141.0L280.0 150.0L287.0 159.0L294.0 167.9L301.0 176.7L308.0 185.3L315.0 193.6L322.0 201.7L329.0 209.3L336.0 216.5L343.0 223.1L350.0 229.2L357.0 234.6L364.0 239.3L371.0 243.3L378.0 246.4L385.0 248.6L392.0 249.8L399.0 249.9L406.0 249.0L413.0 246.9L420.0 243.6L427.0 239.0L434.0 233.0L441.0 225.6L448.0 216.7L455.0 206.2L462.0 194.2L469.0 180.4L476.0 164.9L483.0 147.6L490.0 128.4L497.0 107.3L504.0 84.1L511.0 58.9L518.0 31.5L525.0 1.9L532.0 -29.9"/>
+                  <circle class="pt" cx="77.9" cy="150" r="5"/><circle class="pt" cx="280" cy="150" r="5"/><circle class="pt" cx="482.1" cy="150" r="5"/>
+                  <circle class="pt" cx="163.3" cy="50" r="5"/><circle class="pt" cx="396.7" cy="250" r="5"/>
+                  <text x="176" y="40">(−1, 2)</text><text x="410" y="278">(1, −2)</text>
+                </svg>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row span-6">
+          <h3>Converts units and currency</h3>
+          <p>Write the conversion in the expression. Currency uses the European Central Bank's daily rates, kept for when you're offline.</p>
+          <div class="panel panel--flush" role="img" aria-label="Conversions: 5 km to mi is 3.10685596119 mi, 1.5 kg to lb is 3.30693393277 lb, 72 °F to °C is 22.2222222222 °C, 2 gal to L is 7.570823568 L, 3.5 h to min is 210 min">
+            <div class="stage"><div class="mini mini--rows" aria-hidden="true">
+              <div><span>5 km to mi</span><b>3.10685596119 mi</b></div>
+              <div><span>1.5 kg to lb</span><b>3.30693393277 lb</b></div>
+              <div><span>72 °F to °C</span><b>22.2222222222 °C</b></div>
+              <div><span>2 gal to L</span><b>7.570823568 L</b></div>
+              <div><span>3.5 h to min</span><b>210 min</b></div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row span-6">
+          <h3>Integrates, differentiates and takes limits</h3>
+          <p>Calculus mode has keys for d/dx, f′(a), definite integrals, limits and Σ sums, with shading and tangents on the graph.</p>
+          <div class="panel panel--flush" role="img" aria-label="Calculus mode's keys d/dx, f′(a), integral, lim, sum and infinity, under the integral of x squared from 0 to 3, which equals 9">
+            <div class="stage"><div class="mini mini--keys" aria-hidden="true">
+              <div class="qc__expr"><span class="qc__ph">∫(x^2, 0, 3)</span></div>
+              <span class="mini__ans">= 9</span>
+              <div class="qc__keys"><span>d⁄dx</span><span>f′(a)</span><span>∫<sub>a</sub><sup>b</sup></span><span>lim</span><span>Σ</span><span>∞</span></div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="notes" aria-labelledby="notes-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="notes-h">Notes that add up as you write</h2>
+          <p class="t-lead">Write one sum a line and give it a label. Type total to add up everything above it, and unit conversions work on any line.</p>
+          <p>Lines starting with // stay as comments, so a budget or a recipe reads like a note.</p>
+        </div>
+        <div class="frame frame--split span-6 start-7" role="img" aria-label="Quadra's Notes mode: a budget with rent 1200, groceries 86.40 times 4, a train pass 129 and a total of 1674.6, then distances converted to miles">
+          <div class="notes-win qc" aria-hidden="true">
+            <div class="qc__bar"><span class="qc__dots"><i></i><i></i><i></i></span><img src="img/logo.png" alt=""><span class="qc__tab">Notes</span></div>
+            <div class="qc__body">
+              <div class="nrow nrow--c"><span>// May</span><span></span></div>
+              <div class="nrow"><span>Rent: 1200</span><b>1200</b></div>
+              <div class="nrow"><span>Groceries: 86.40 × 4</span><b>345.6</b></div>
+              <div class="nrow"><span>Train pass: 129</span><b>129</b></div>
+              <div class="nrow nrow--t"><span>total</span><b>1674.6</b></div>
+              <div class="nrow nrow--c"><span>// Training</span><span></span></div>
+              <div class="nrow"><span>Run: 5 km to mi</span><b>3.10685596119 mi</b></div>
+              <div class="nrow"><span>Ride: 42 km to mi</span><b>26.097590074 mi</b></div>
+              <div class="nrow"><span>Week: 15 km to mi</span><b>9.32056788356 mi</b></div>
+              <div class="nrow"><span>Swim: 1.5 km to m</span><b>1500 m</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="anywhere" aria-labelledby="any-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="any-h">Calculate inside any Mac app</h2>
+          <p class="t-lead">Select a sum in Mail, Notes, TextEdit or a web page and choose a Quadra command from the Services menu.</p>
+          <p>Quadra works it out in the background and puts the answer where you need it. Give the commands shortcuts in System Settings.</p>
+        </div>
+        <div class="frame frame--split span-6 start-7" role="img" aria-label="The Services menu over the selected text 18*24.5, with Quadra's four commands: Replace with Answer gives 441, Append Answer gives 18*24.5 = 441, Copy Answer copies 441, Open in Quadra opens a new tab">
+          <div class="svc" aria-hidden="true">
+            <p class="svc__doc">Hall floor: <span class="svc__sel">18*24.5</span> sq ft of oak, plus a box for offcuts.</p>
+            <div class="svc__menu">
+              <p>Services</p>
+              <ul>
+                <li><span>Quadra: Replace with Answer</span><span>441</span></li>
+                <li><span>Quadra: Append Answer</span><span>18*24.5 = 441</span></li>
+                <li><span>Quadra: Copy Answer</span><span>441</span></li>
+                <li><span>Quadra: Open in Quadra</span><span>New tab</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="calm" aria-labelledby="calm-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="calm-h">Quadra idles at 0% CPU</h2>
+          <p class="t-lead">The glow and the docked graph cost nothing while you read. Core Animation draws the light, and nothing redraws until you type.</p>
+          <ul class="rows">
+            <li><span class="rows__name">Answers</span><p>A pulse of light runs round the card from the Return key.</p></li>
+            <li><span class="rows__name">Reduce Motion</span><p>Turn it on in System Settings and the movement becomes a short fade.</p></li>
+          </ul>
+        </div>
+        <div class="frame frame--split span-6 start-7" role="img" aria-label="0% CPU while Quadra is open and idle">
+          <div aria-hidden="true">
+            <p class="figure-big">0%</p>
+            <p>CPU while Quadra sits open and idle, glow and docked graph included.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="faq-h">Questions</h2>
+          <p class="muted">About price, privacy and what's in version 1.0.</p>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>What does Quadra cost?</h3><p>Nothing. Quadra is free, with no account and no in-app purchases.</p></div>
+          <div class="faq__item" id="privacy"><h3>Does Quadra collect my data?</h3><p>No. There are no analytics or tracking. Calculations, notes, history and text you send through Services stay on your Mac.</p></div>
+          <div class="faq__item"><h3>Does it need the internet?</h3><p>Only for currency. Quadra fetches the European Central Bank's daily rates through frankfurter.dev and keeps them between launches.</p></div>
+          <div class="faq__item"><h3>Can I copy answers as LaTeX?</h3><p>Yes. Copy the answer, the expression with its answer, LaTeX, or the graph as an image.</p></div>
+          <div class="faq__item"><h3>Does this page track me?</h3><p>No. It sets no cookies and loads nothing from other sites, fonts included.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Download Quadra for Mac</h2><p class="t-lead">Free. Version 1.0.</p></div>
+        <a class="btn btn--primary" href="Quadra.dmg">Download for Mac<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Quadra</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="img/logo.png" alt="" width="28" height="28" style="width:28px;height:auto">Quadra</a>
+          <p class="footer__lede">The calculator, considered.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Features</h3><ul><li><a href="#features">Solver</a></li><li><a href="#features">Graphs</a></li><li><a href="#anywhere">Services</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Try</h3><ul><li><a href="#try">Calculator</a></li><li><a href="#calm">0% CPU</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Notes</h3><ul><li><a href="#notes">Notes mode</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#questions">Price</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Quadra</span>
+        <div class="socials"></div>
+        <span>IBM Plex fonts under the SIL Open Font License</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* Quadra's glowing border: crisp edge + blurred halo, each with the drifting band and a pulse path */
+const ringHTML = '<span class="ring"><i></i><svg aria-hidden="true"><path/><path/></svg></span>';
+const glows = [...document.querySelectorAll('.glow')];
+for (const g of glows) g.insertAdjacentHTML('beforeend', '<span class="edge"></span><span class="halo">' + ringHTML + '</span>' + ringHTML);
+function halves(w, h, r) {
+  // From the middle of the right edge to the middle of the left, one way down and one way up.
+  const i = 1.5; w -= i * 2; h -= i * 2; r = Math.max(0, Math.min(r - i, h / 2, w / 2));
+  const L = i, R = i + w, T = i, B = i + h, M = i + h / 2;
+  return [
+    `M${R} ${M}V${B - r}A${r} ${r} 0 0 1 ${R - r} ${B}H${L + r}A${r} ${r} 0 0 1 ${L} ${B - r}V${M}`,
+    `M${R} ${M}V${T + r}A${r} ${r} 0 0 0 ${R - r} ${T}H${L + r}A${r} ${r} 0 0 0 ${L} ${T + r}V${M}`,
+  ];
+}
+const shape = new ResizeObserver(entries => {
+  for (const e of entries) {
+    const g = e.target, r = parseFloat(getComputedStyle(g).borderTopLeftRadius) || 16;
+    const d = halves(g.clientWidth, g.clientHeight, r);
+    g.querySelectorAll('.ring svg').forEach((svg, k) => svg.querySelectorAll('path').forEach((p, j) => {
+      p.setAttribute('d', d[j]); p.setAttribute('pathLength', '1'); p.setAttribute('transform', k === 0 ? 'translate(-1 -1)' : '');
+    }));
+  }
+});
+glows.forEach(g => shape.observe(g));
+const seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused', !e.isIntersecting)));
+glows.forEach(g => seen.observe(g));
+
+/* One pulse, 0.9s: the stroke's end runs to 1, its start follows, then it fades (Effects.swift) */
+const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const clamp = t => Math.max(0, Math.min(1, t));
+const pulses = new Map();
+function pulse(g) {
+  if (reduce.matches) return;
+  const paths = g.querySelectorAll('.ring path');
+  cancelAnimationFrame(pulses.get(g));
+  const t0 = performance.now();
+  const step = now => {
+    const t = clamp((now - t0) / 900);
+    const e = ease(clamp(t / .75)), s = ease(clamp((t - .2) / .8)), o = 1 - ease(clamp((t - .55) / .45));
+    paths.forEach(p => { p.style.strokeDasharray = `${Math.max(0, e - s)} 3`; p.style.strokeDashoffset = -s; p.style.opacity = o; });
+    if (t < 1) pulses.set(g, requestAnimationFrame(step));
+  };
+  pulses.set(g, requestAnimationFrame(step));
+}
+
+/* A small, safe evaluator (no eval): numbers, + − × ÷ ^ %, brackets, π, e, °, √, trig and inverse trig, ln, log */
+let degrees = false;
+const toRad = v => degrees ? v * Math.PI / 180 : v, fromRad = v => degrees ? v * 180 / Math.PI : v;
+const fns = { sqrt: Math.sqrt, '√': Math.sqrt, ln: Math.log, log: Math.log10, abs: Math.abs, exp: Math.exp,
+  sin: v => Math.sin(toRad(v)), cos: v => Math.cos(toRad(v)), tan: v => Math.tan(toRad(v)),
+  asin: v => fromRad(Math.asin(v)), acos: v => fromRad(Math.acos(v)), atan: v => fromRad(Math.atan(v)) };
+function tokens(src) {
+  const s = src.replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/\*\*/g, '^')
+    .replace(/(sin|cos|tan)⁻¹/g, 'a$1').replace(/arc(sin|cos|tan)/g, 'a$1');
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    const num = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+    if (num) { out.push({ n: parseFloat(num[0]) }); i += num[0].length; continue; }
+    const word = /^(sqrt|asin|acos|atan|sin|cos|tan|ln|log|abs|exp|pi|π|e|√)/.exec(s.slice(i));
+    if (word) { const w = word[0]; out.push(w === 'pi' || w === 'π' ? { n: Math.PI } : w === 'e' ? { n: Math.E } : { w }); i += w.length; continue; }
+    if ('+-*/^()%°'.includes(c)) { out.push({ o: c }); i++; continue; }
+    throw new Error(`Quadra doesn't know “${c}” here`);
+  }
+  // implicit multiplication: 2π, 3(4), (1)(2), 2sin(x)
+  const t = [];
+  for (const k of out) {
+    const p = t[t.length - 1];
+    if (p && (p.n !== undefined || p.o === ')' || p.o === '%' || p.o === '°') && (k.n !== undefined || k.w || k.o === '(')) t.push({ o: '*' });
+    t.push(k);
+  }
+  return t;
+}
+function evaluate(src) {
+  const t = tokens(src); let i = 0;
+  const is = o => t[i] && t[i].o === o;
+  function expr() { let v = term(); while (is('+') || is('-')) { const o = t[i++].o; const r = term(); v = o === '+' ? v + r : v - r; } return v; }
+  function term() {
+    let v = unary();
+    while (is('*') || is('/')) { const o = t[i++].o; const r = unary(); if (o === '/' && r === 0) throw new Error("Can't divide by zero"); v = o === '*' ? v * r : v / r; }
+    return v;
+  }
+  function unary() { if (is('-')) { i++; return -unary(); } if (is('+')) { i++; return unary(); } return power(); }
+  function power() { const b = postfix(); if (is('^')) { i++; return b ** unary(); } return b; }
+  function postfix() {
+    let v = atom();
+    for (;;) { if (is('%')) { i++; v /= 100; } else if (is('°')) { i++; if (!degrees) v = v * Math.PI / 180; } else return v; }
+  }
+  function atom() {
+    const k = t[i++];
+    if (!k) throw new Error('The expression ends too soon');
+    if (k.n !== undefined) return k.n;
+    if (k.w) { const f = fns[k.w]; const a = is('(') ? atom() : power(); return f(a); }
+    if (k.o === '(') { const v = expr(); if (!is(')')) throw new Error('Missing “)”.'); i++; return v; }
+    throw new Error('Check the expression');
+  }
+  if (!t.length) throw new Error('Enter an expression');
+  const v = expr();
+  if (i < t.length) throw new Error(is(')') ? 'Missing “(”.' : 'Check the expression');
+  if (!Number.isFinite(v)) throw new Error(Number.isNaN(v) ? 'The answer is undefined' : 'The answer is too large');
+  return v;
+}
+function format(v) {
+  if (Math.abs(v) < 1e-12) return '0';
+  if (Math.abs(v) >= 1e15 || Math.abs(v) < 1e-6) { const [m, x] = v.toExponential(11).split('e'); return `${parseFloat(m)}×10^${parseInt(x)}`.replace(/-/g, '−'); }
+  return String(parseFloat(v.toPrecision(12))).replace('-', '−');
+}
+
+const form = document.getElementById('demo'), input = document.getElementById('expr'), card = document.getElementById('card');
+const q = document.getElementById('q'), a = document.getElementById('a'), angle = document.getElementById('angle');
+function run(src) {
+  src = (src ?? input.value).trim(); if (!src) return;
+  a.classList.remove('pop', 'err'); void a.offsetWidth;
+  q.textContent = src;
+  try {
+    a.textContent = '= ' + format(evaluate(src));
+    a.classList.add('pop');
+    pulse(card);
+    input.value = '';
+  } catch (err) {
+    a.textContent = err.message;
+    a.classList.add('err', 'pop');
+    card.classList.remove('q-nudge', 'bad'); void card.offsetWidth;
+    card.classList.add('bad'); if (!reduce.matches) card.classList.add('q-nudge');
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove('bad')));
+  }
+}
+form.addEventListener('submit', ev => { ev.preventDefault(); run(); });
+card.addEventListener('animationend', () => card.classList.remove('q-nudge'));
+function setAngle(deg) {
+  degrees = deg; angle.textContent = deg ? 'DEG' : 'RAD';
+  angle.setAttribute('aria-label', deg ? 'Angle unit: degrees. Switch to radians' : 'Angle unit: radians. Switch to degrees');
+}
+document.getElementById('keys').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || b.type === 'submit' || b.getAttribute('aria-disabled') === 'true') return;
+  const k = b.dataset.k;
+  if (k === 'angle') { setAngle(!degrees); return; }
+  if (k === 'ac') input.value = '';
+  else if (k === 'del') input.value = input.value.replace(/\s*\S\s*$/, '');
+  else {
+    const s = input.selectionStart ?? input.value.length, e = input.selectionEnd ?? s;
+    input.value = input.value.slice(0, s) + b.dataset.in + input.value.slice(e);
+    const at = s + b.dataset.in.length; input.setSelectionRange(at, at);
+  }
+  if (matchMedia('(pointer: fine)').matches) input.focus();
+});
+document.getElementById('hist').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  run(b.firstElementChild.textContent);
+});
+}
+</script>
+</body>
+</html>

@@ -100,6 +100,9 @@ public enum Evaluator {
     static func call(_ name: String, _ args: [Node], _ ctx: EvalContext) throws -> Complex {
         // Calculus functions get their first argument unevaluated.
         switch name {
+        case "±":
+            // Only Calculator's propagation reads ±; graphs, solving and calculus would drop the range.
+            throw CalcError("± works in calculations, but not yet in graphs, equations or calculus.")
         case "d/dx":
             guard let x = ctx.variables[Functions.boundVariable] else {
                 throw CalcError("d/dx needs a value for x here. Use f′(a) = deriv(f, a) for a number.")

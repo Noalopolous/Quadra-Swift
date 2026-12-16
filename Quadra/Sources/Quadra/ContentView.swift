@@ -17,7 +17,6 @@ struct ContentView: View {
     @State private var pinnedWidth: CGFloat?          // held from docking until the window has shrunk back
     @State private var dockedMinimum = false          // raise the window minimum only once it's wide
     @State private var stageWidth: CGFloat?           // content held at the end width while the window animates
-    private static let dockAnimation = Animation.easeInOut(duration: 0.35)
     private static let graphWidth: CGFloat = 760
 
     private static let minGraphWidth: CGFloat = 600   // GraphView's own minimum width; any less and the row overflows
@@ -66,7 +65,7 @@ struct ContentView: View {
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .clipped()
         .frame(minWidth: dockedMinimum ? (pinnedWidth ?? 540) + 1 + Self.minGraphWidth : (compact ? 360 : Self.calcMinWidth))
-        .animation(Self.dockAnimation, value: model.showDockedGraph)
+        .animation(Motion.dock, value: model.showDockedGraph)
         .background(p.background)
         .frame(minHeight: compact ? 430 : 640)
         .background(WindowReader { window = $0; $0.level = keepOnTop ? .floating : .normal })
@@ -86,7 +85,7 @@ struct ContentView: View {
                 if frame.maxX > visible.maxX { frame.origin.x = max(visible.minX, visible.maxX - frame.width) }
             }
             stageWidth = max(frame.width, window.frame.width)
-            WindowResizer.animate(window, to: frame, duration: 0.35) {
+            WindowResizer.animate(window, to: frame, duration: Motion.dockSeconds) {
                 guard model.showDockedGraph == docked else { return }   // toggled again mid-animation
                 stageWidth = nil
                 if docked { dockedMinimum = true } else { pinnedWidth = nil }
@@ -96,7 +95,7 @@ struct ContentView: View {
             if let toast = model.toast {
                 ToastView(message: toast, palette: p)
                     .padding(.bottom, 24)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.panel(.bottom))
             }
         }
         .toolbar {
@@ -166,7 +165,7 @@ struct ContentView: View {
         } else {
             target = normalFrame ?? NSRect(x: window.frame.minX, y: window.frame.maxY - 720, width: 600, height: 720)
         }
-        WindowResizer.animate(window, to: target, duration: 0.3) {}
+        WindowResizer.animate(window, to: target, duration: Motion.dockSeconds) {}
     }
 }
 
@@ -268,6 +267,7 @@ struct CalculatorPane: View {
     @ObservedObject var tab: CalcTab
     let palette: Palette
     var compact = false
+    @State private var height: CGFloat = 640   // measured; sizes the history dropdown
 
     var body: some View {
         VStack(spacing: compact ? 10 : 14) {
@@ -275,7 +275,7 @@ struct CalculatorPane: View {
                 NotesView(tab: tab, palette: palette)
                     .transition(.opacity)
             } else {
-                InputCard(tab: tab, palette: palette)
+                InputCard(tab: tab, palette: palette, historyHeight: height - (compact ? 82 : 90))
                     .zIndex(2)
                 ResultView(tab: tab, palette: palette, compact: compact)
             }
@@ -285,19 +285,22 @@ struct CalculatorPane: View {
             }
         }
         .padding(compact ? 12 : 16)
+        .background(GeometryReader { g in Color.clear.onChange(of: g.size.height, initial: true) { _, h in height = h } })
     }
 }
 
 struct InputCard: View {
     @ObservedObject var tab: CalcTab
     let palette: Palette
+    var historyHeight: CGFloat = 420   // room below the card for the history dropdown
 
     var body: some View {
         HStack(spacing: 8) {
             ExpressionField(tab: tab, textColor: palette.text, placeholderColor: palette.secondaryText.opacity(0.7))
                 .frame(height: 34)
+                .overlay(TextShimmer())
             Button {
-                withAnimation(.easeOut(duration: 0.15)) { tab.showHistory.toggle() }
+                withAnimation(Motion.move) { tab.showHistory.toggle() }
             } label: {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 13, weight: .semibold))
@@ -315,86 +318,15 @@ struct InputCard: View {
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(palette.surface))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+        .overlay(ShimmerBorder(palette: palette, cornerRadius: 22, pulse: tab.answerCount))
+        .modifier(ErrorFeedback(count: tab.errorCount, message: tab.result?.text, color: palette.error))
         .overlay(alignment: .topLeading) {
             if tab.showHistory {
-                HistoryPanel(tab: tab, palette: palette)
+                HistoryPanel(tab: tab, palette: palette, maxHeight: historyHeight)
                     .offset(y: 58)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(.panel(.top))
             }
         }
-    }
-}
-
-struct HistoryPanel: View {
-    @ObservedObject var tab: CalcTab
-    let palette: Palette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("History").font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.secondaryText)
-                Spacer()
-                if !tab.history.isEmpty {
-                    Button("Clear") { tab.history.removeAll() }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 12))
-                        .foregroundStyle(palette.accent)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            if tab.history.isEmpty {
-                Text("Nothing yet. Results you calculate in this tab show up here.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(palette.secondaryText)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 14)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(tab.history) { entry in
-                            HistoryRow(entry: entry, palette: palette) { tab.use(entry) }
-                        }
-                    }
-                }
-                .frame(maxHeight: 260)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.surface))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-        .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
-    }
-}
-
-struct HistoryRow: View {
-    let entry: HistoryEntry
-    let palette: Palette
-    let action: () -> Void
-    @AppStorage("exactAnswers") private var exact = false
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(entry.input)
-                    .font(.system(size: 14))
-                    .foregroundStyle(palette.text)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                Text(entry.result.isError ? "error" : (entry.result.isApproximation ? "≈ " : "") + (exact ? entry.result.exactText ?? entry.result.text : entry.result.text))
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(entry.result.isError ? palette.error : palette.accent)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(hovering ? palette.keyHover : .clear)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help("Use this expression")
     }
 }
 
@@ -413,10 +345,12 @@ struct ResultView: View {
                     .lineLimit(1)
                     .truncationMode(.head)
                 resultLine(result)
+                    .popIn(input + "|" + result.text, anchor: .trailing, onAppear: true)
                 // In exact mode the decimal moves to the second line; otherwise it's the fraction, if any.
                 if let detail = exact && result.exactText != nil ? "≈ " + result.text : result.detail {
                     Text(detail)
                         .font(.system(size: 13))
+                        .popIn(input + "|" + detail, delay: 0.05, anchor: .trailing, scale: 1, onAppear: true)
                         .foregroundStyle(palette.secondaryText)
                         .lineLimit(2)
                         .multilineTextAlignment(.trailing)
@@ -468,8 +402,6 @@ struct ModePicker: View {
     @ObservedObject var tab: CalcTab
     let palette: Palette
     @Namespace private var ns
-    /// One curve for the mode pill and the keypad so they move together.
-    static let switchAnimation = Animation.easeInOut(duration: 0.25)
 
     var body: some View {
         HStack(spacing: 4) {
@@ -477,7 +409,7 @@ struct ModePicker: View {
                 // nil is Notes: it keeps the tab's maths mode (for angles) and swaps the keypad for a notebook.
                 let selected = mode == nil ? tab.showNotes : !tab.showNotes && tab.mode == mode
                 Button {
-                    withAnimation(Self.switchAnimation) {
+                    withAnimation(Motion.move) {
                         if let mode { tab.showNotes = false; tab.mode = mode } else { tab.showNotes = true; tab.showHistory = false }
                     }
                 } label: {
